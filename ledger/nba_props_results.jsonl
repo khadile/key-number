@@ -1268,3 +1268,5 @@
 {"id": "401909335:4066648:ra", "result": "L", "units": -1.0, "actual": 11.0, "clv": 0.0, "ev_close": -0.0357, "p_close": 0.457, "ev_close_raw": -0.055, "graded_at": "2026-11-28T15:56:16.822208+00:00"}
 {"id": "401909336:5105565:pts", "result": "L", "units": -0.0, "actual": 10.0, "clv": 0.0, "ev_close": -0.0286, "p_close": 0.5278, "ev_close_raw": -0.01, "graded_at": "2026-11-28T15:56:16.822208+00:00"}
 {"id": "2026-11-27:props:lottery", "result": "L", "units": -0.5, "graded_at": "2026-11-28T15:56:16.822208+00:00"}
+{"id": "401910047:5107173:fg3", "result": "L", "units": -0.0, "actual": 1.0, "clv": 0.0, "ev_close": 0.0048, "p_close": 0.3735, "ev_close_raw": -0.0135, "graded_at": "2026-11-29T15:50:48.207381+00:00"}
+{"id": "401910049:5082206:ra", "result": "L", "units": -1.0, "actual": 12.0, "clv": 0.0, "ev_close": -0.0479, "p_close": 0.4965, "ev_close_raw": -0.0689, "graded_at": "2026-11-29T15:50:48.207381+00:00"}
