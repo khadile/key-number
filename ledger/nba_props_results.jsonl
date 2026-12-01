@@ -1278,3 +1278,5 @@
 {"id": "401910057:4684272:pts", "result": "L", "units": -1.0, "actual": 15.0, "clv": 2.0, "ev_close": 0.1412, "p_close": 0.5872, "ev_close_raw": 0.124, "graded_at": "2026-11-30T15:54:19.514002+00:00"}
 {"id": "401910059:3913176:ra", "result": "L", "units": -0.0, "actual": 11.0, "clv": 0.0, "ev_close": 0.0023, "p_close": 0.4987, "ev_close_raw": -0.0133, "graded_at": "2026-11-30T15:54:19.514002+00:00"}
 {"id": "2026-11-29:props:golden", "result": "L", "units": -0.5, "graded_at": "2026-11-30T15:54:19.514002+00:00"}
+{"id": "401910064:4397014:fg3", "result": "L", "units": -0.0, "actual": 1.0, "clv": 0.0, "ev_close": -0.0039, "p_close": 0.3984, "ev_close_raw": -0.0104, "graded_at": "2026-12-01T15:53:16.979583+00:00"}
+{"id": "401910066:4591725:pts", "result": "L", "units": -1.0, "actual": 21.0, "clv": -1.0, "ev_close": -0.054, "p_close": 0.4868, "ev_close_raw": -0.0744, "graded_at": "2026-12-01T15:53:16.979583+00:00"}
