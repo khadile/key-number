@@ -281,3 +281,5 @@
 {"id": "2026_12_NE_LAC:ml", "result": "L", "units": -1.0, "clv": null, "graded_at": "2026-11-30T15:17:28.493455+00:00"}
 {"id": "2026_12:golden", "result": "L", "units": -0.5, "clv": null, "graded_at": "2026-11-30T15:17:28.493455+00:00"}
 {"id": "2026_12:lottery", "result": "L", "units": -0.5, "clv": null, "graded_at": "2026-11-30T15:17:28.493455+00:00"}
+{"id": "2026_12_CAR_TB:spread", "result": "W", "units": 0.8695999999999999, "clv": -0.5, "graded_at": "2026-12-01T15:16:12.520620+00:00"}
+{"id": "2026_12_CAR_TB:total", "result": "W", "units": 0.9091, "clv": 0.5, "graded_at": "2026-12-01T15:16:12.520620+00:00"}
