@@ -1288,3 +1288,15 @@
 {"id": "401910072:3134908:pts", "result": "L", "units": -1.0, "actual": 11.0, "clv": 0.0, "ev_close": 0.0515, "p_close": 0.5055, "ev_close_raw": 0.0372, "graded_at": "2026-12-02T15:53:23.670781+00:00"}
 {"id": "401910075:3102530:pts", "result": "L", "units": -0.0, "actual": 9.0, "clv": 0.0, "ev_close": -0.0255, "p_close": 0.4872, "ev_close_raw": -0.0393, "graded_at": "2026-12-02T15:53:23.670781+00:00"}
 {"id": "2026-12-01:props:golden", "result": "L", "units": -0.5, "graded_at": "2026-12-02T15:53:23.670781+00:00"}
+{"id": "401910080:3914044:reb", "result": "L", "units": -1.0, "actual": 3.0, "clv": 0.0, "ev_close": -0.0974, "p_close": 0.5881, "ev_close_raw": -0.1145, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
+{"id": "401910082:4278104:ast", "result": "L", "units": -0.0, "actual": 2.0, "clv": 0.0, "ev_close": 0.042, "p_close": 0.4039, "ev_close_raw": 0.0044, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
+{"id": "401910085:4701230:ast", "result": "L", "units": -1.0, "actual": 4.0, "clv": 0.0, "ev_close": 0.0291, "p_close": 0.5196, "ev_close_raw": -0.001, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
+{"id": "401910085:4395712:ast", "result": "W", "units": 0.0, "actual": 12.0, "clv": 0.0, "ev_close": -0.0302, "p_close": 0.4532, "ev_close_raw": -0.0614, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
+{"id": "401910085:3133603:ra", "result": "W", "units": 0.9523999999999999, "actual": 5.0, "clv": 0.0, "ev_close": 0.0182, "p_close": 0.5215, "ev_close_raw": 0.0008, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
+{"id": "401910083:4601023:pts", "result": "W", "units": 0.9901, "actual": 4.0, "clv": 1.0, "ev_close": 0.2117, "p_close": 0.6089, "ev_close_raw": 0.1949, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
+{"id": "401910083:3136193:pts", "result": "L", "units": -0.0, "actual": 31.0, "clv": 1.0, "ev_close": -0.0158, "p_close": 0.5389, "ev_close_raw": -0.0316, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
+{"id": "401910083:4065732:pra", "result": "W", "units": 0.0, "actual": 13.0, "clv": 1.0, "ev_close": 0.023, "p_close": 0.558, "ev_close_raw": 0.0067, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
+{"id": "401910083:5142620:pa", "result": "W", "units": 0.0, "actual": 27.0, "clv": 1.0, "ev_close": -0.0169, "p_close": 0.5216, "ev_close_raw": -0.0277, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
+{"id": "401910084:4397002:reb", "result": "W", "units": 0.0, "actual": 2.0, "clv": 0.0, "ev_close": 0.0618, "p_close": 0.5335, "ev_close_raw": 0.039, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
+{"id": "2026-12-02:props:lottery", "result": "L", "units": -0.5, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
+{"id": "2026-12-02:props:golden", "result": "L", "units": -0.5, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
