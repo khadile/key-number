@@ -1300,3 +1300,4 @@
 {"id": "401910084:4397002:reb", "result": "W", "units": 0.0, "actual": 2.0, "clv": 0.0, "ev_close": 0.0618, "p_close": 0.5335, "ev_close_raw": 0.039, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
 {"id": "2026-12-02:props:lottery", "result": "L", "units": -0.5, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
 {"id": "2026-12-02:props:golden", "result": "L", "units": -0.5, "graded_at": "2026-12-03T15:54:25.918837+00:00"}
+{"id": "401910087:4066328:pts", "result": "L", "units": -0.0, "actual": 22.0, "clv": 1.0, "ev_close": 0.1184, "p_close": 0.5858, "ev_close_raw": 0.1021, "graded_at": "2026-12-04T15:49:23.037347+00:00"}
