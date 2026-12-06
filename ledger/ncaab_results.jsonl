@@ -692,3 +692,11 @@
 {"id":"401926865:fade_cover","result":"L","units":-1.0,"margin":-10.0,"close_spread":5.5,"graded_at":"2026-12-06T03:27:01.188614+00:00","clv":1.0,"ev_close":-0.0055,"close_result":"L"}
 {"id":"401920985:fade_cover","result":"W","units":0.9524,"margin":-7.0,"close_spread":12.5,"graded_at":"2026-12-06T03:27:01.188622+00:00","clv":0.0,"ev_close":-0.0238,"close_result":"W"}
 {"id":"401929280:fade_cover","result":"L","units":-1.0,"margin":-6.0,"close_spread":8.5,"graded_at":"2026-12-06T03:27:01.188627+00:00","clv":-19.0,"ev_close":-0.9194,"close_result":"W"}
+{"id":"401929290:fade_cover","result":"W","units":0.9259,"margin":-4.0,"close_spread":6.5,"graded_at":"2026-12-06T15:45:36.127609+00:00","clv":1.0,"ev_close":0.0327,"close_result":"W"}
+{"id":"401909765:fade_cover","result":"W","units":0.9174,"margin":15.0,"close_spread":-3.5,"graded_at":"2026-12-06T15:45:36.127646+00:00","clv":-1.0,"ev_close":-0.1107,"close_result":"W"}
+{"id":"401911474:big_win","result":"W","units":0.9259,"margin":11.0,"close_spread":-2.5,"graded_at":"2026-12-06T15:45:36.127662+00:00","clv":0.0,"ev_close":-0.037,"close_result":"W"}
+{"id":"401913425:fade_cover","result":"L","units":-1.0,"margin":-1.0,"close_spread":-4.5,"graded_at":"2026-12-06T15:45:36.127685+00:00","clv":1.0,"ev_close":0.0282,"close_result":"L"}
+{"id":"401926138:fade_cover","result":"L","units":-1.0,"margin":-8.0,"close_spread":1.5,"graded_at":"2026-12-06T15:45:36.127695+00:00","clv":0.0,"ev_close":-0.0327,"close_result":"L"}
+{"id":"401926138:big_win","result":"L","units":-1.0,"margin":-8.0,"close_spread":1.5,"graded_at":"2026-12-06T15:45:36.127704+00:00","clv":0.0,"ev_close":-0.0327,"close_result":"L"}
+{"id":"401911350:big_win","result":"W","units":0.9259,"margin":-5.0,"close_spread":8.5,"graded_at":"2026-12-06T15:45:36.127714+00:00","clv":-1.0,"ev_close":-0.1068,"close_result":"W"}
+{"id":"401917383:fade_cover","result":"W","units":0.9259,"margin":11.0,"close_spread":7.5,"graded_at":"2026-12-06T15:45:36.127726+00:00","clv":0.0,"ev_close":-0.037,"close_result":"W"}
