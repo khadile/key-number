@@ -201,3 +201,14 @@
 {"kind": "prop", "id": "2026_13_LAC_TB:00-0033921:receptions", "game_id": "2026_13_LAC_TB", "verdict": "good", "failed": [], "at": "2026-12-05T15:15:38.775132+00:00"}
 {"kind": "prop", "id": "2026_13_MIA_DEN:00-0040198:rec_yds", "game_id": "2026_13_MIA_DEN", "verdict": "good", "failed": [], "at": "2026-12-05T15:15:38.775132+00:00"}
 {"kind": "prop", "id": "2026_13_SF_NYG:00-0035250:rush_yds", "game_id": "2026_13_SF_NYG", "verdict": "ev", "failed": ["who"], "at": "2026-12-05T15:15:38.775132+00:00"}
+{"kind": "game", "id": "2026_14_NO_CAR:total", "game_id": "2026_14_NO_CAR", "verdict": "good", "failed": [], "at": "2026-12-08T15:15:37.588340+00:00"}
+{"kind": "game", "id": "2026_14_ATL_CLE:spread", "game_id": "2026_14_ATL_CLE", "verdict": "good", "failed": [], "at": "2026-12-08T15:15:37.588340+00:00"}
+{"kind": "game", "id": "2026_14_ATL_CLE:ml", "game_id": "2026_14_ATL_CLE", "verdict": "good", "failed": [], "at": "2026-12-08T15:15:37.588340+00:00"}
+{"kind": "game", "id": "2026_14_TEN_DET:total", "game_id": "2026_14_TEN_DET", "verdict": "good", "failed": [], "at": "2026-12-08T15:15:37.588340+00:00"}
+{"kind": "game", "id": "2026_14_DEN_NYJ:spread", "game_id": "2026_14_DEN_NYJ", "verdict": "good", "failed": [], "at": "2026-12-08T15:15:37.588340+00:00"}
+{"kind": "game", "id": "2026_14_IND_PHI:spread", "game_id": "2026_14_IND_PHI", "verdict": "good", "failed": [], "at": "2026-12-08T15:15:37.588340+00:00"}
+{"kind": "game", "id": "2026_14_IND_PHI:ml", "game_id": "2026_14_IND_PHI", "verdict": "good", "failed": [], "at": "2026-12-08T15:15:37.588340+00:00"}
+{"kind": "game", "id": "2026_14_LAC_LV:spread", "game_id": "2026_14_LAC_LV", "verdict": "good", "failed": [], "at": "2026-12-08T15:15:37.588340+00:00"}
+{"kind": "game", "id": "2026_14_LAC_LV:ml", "game_id": "2026_14_LAC_LV", "verdict": "good", "failed": [], "at": "2026-12-08T15:15:37.588340+00:00"}
+{"kind": "game", "id": "2026_14_KC_CIN:spread", "game_id": "2026_14_KC_CIN", "verdict": "good", "failed": [], "at": "2026-12-08T15:15:37.588340+00:00"}
+{"kind": "game", "id": "2026_14_BUF_GB:spread", "game_id": "2026_14_BUF_GB", "verdict": "good", "failed": [], "at": "2026-12-08T15:15:37.588340+00:00"}
