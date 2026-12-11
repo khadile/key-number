@@ -1,30 +1,32 @@
 {
  "weeks": [
   1,
-  11
+  14
  ],
- "at": "2026-11-23T22:45:26.112782+00:00",
+ "at": "2026-12-11T22:05:00.318322+00:00",
  "rows": [
   {
    "set": "held on Tuesday",
-   "n": 26,
-   "w": 15,
-   "l": 11,
-   "units": 19.58,
-   "ev": 0.0526,
-   "ev_close": 0.0323,
-   "ev_close_n": 26,
-   "ml": 14,
+   "n": 55,
+   "w": 26,
+   "l": 29,
+   "units": 21.55,
+   "ev": 0.0559,
+   "ev_close": 0.0381,
+   "ev_close_n": 54,
+   "ml": 30,
    "by_week": {
     "1": 2,
-    "2": 5,
-    "3": 3,
+    "2": 7,
+    "3": 5,
     "4": 2,
     "6": 2,
-    "7": 1,
-    "9": 5,
+    "7": 3,
+    "9": 6,
     "10": 5,
-    "11": 1
+    "11": 1,
+    "12": 11,
+    "13": 11
    },
    "picks": [
     {
@@ -32,7 +34,7 @@
      "market": "ml",
      "dog": true,
      "gap": 3.2,
-     "ev": 0.0631,
+     "ev": 0.081,
      "ev_close": -0.033,
      "result": "L"
     },
@@ -41,7 +43,7 @@
      "market": "ml",
      "dog": true,
      "gap": 5.4,
-     "ev": 0.0426,
+     "ev": 0.0734,
      "ev_close": -0.0096,
      "result": "W"
     },
@@ -49,8 +51,17 @@
      "week": 2,
      "market": "ml",
      "dog": true,
+     "gap": 3.2,
+     "ev": 0.0012,
+     "ev_close": -0.135,
+     "result": "L"
+    },
+    {
+     "week": 2,
+     "market": "ml",
+     "dog": true,
      "gap": 5.2,
-     "ev": 0.0188,
+     "ev": 0.0431,
      "ev_close": 0.0569,
      "result": "W"
     },
@@ -59,7 +70,7 @@
      "market": "spread",
      "dog": false,
      "gap": 5.1,
-     "ev": 0.0295,
+     "ev": 0.0524,
      "ev_close": 0.0169,
      "result": "W"
     },
@@ -68,7 +79,7 @@
      "market": "ml",
      "dog": true,
      "gap": 5.1,
-     "ev": 0.1789,
+     "ev": 0.2096,
      "ev_close": 0.0417,
      "result": "W"
     },
@@ -77,7 +88,7 @@
      "market": "spread",
      "dog": false,
      "gap": 3.3,
-     "ev": 0.0461,
+     "ev": 0.0577,
      "ev_close": 0.0071,
      "result": "W"
     },
@@ -86,16 +97,25 @@
      "market": "ml",
      "dog": true,
      "gap": 3.3,
-     "ev": 0.1044,
+     "ev": 0.122,
      "ev_close": 0.0105,
      "result": "W"
+    },
+    {
+     "week": 2,
+     "market": "ml",
+     "dog": true,
+     "gap": 3.6,
+     "ev": 0.0155,
+     "ev_close": null,
+     "result": "L"
     },
     {
      "week": 3,
      "market": "spread",
      "dog": false,
      "gap": 4.3,
-     "ev": 0.0484,
+     "ev": 0.0582,
      "ev_close": 0.0583,
      "result": "W"
     },
@@ -104,7 +124,7 @@
      "market": "ml",
      "dog": true,
      "gap": 5.9,
-     "ev": 0.088,
+     "ev": 0.1254,
      "ev_close": 0.1257,
      "result": "L"
     },
@@ -112,9 +132,27 @@
      "week": 3,
      "market": "spread",
      "dog": false,
+     "gap": 4.2,
+     "ev": 0.0146,
+     "ev_close": -0.1398,
+     "result": "W"
+    },
+    {
+     "week": 3,
+     "market": "spread",
+     "dog": false,
      "gap": 3.6,
-     "ev": 0.0575,
+     "ev": 0.073,
      "ev_close": -0.0389,
+     "result": "W"
+    },
+    {
+     "week": 3,
+     "market": "ml",
+     "dog": true,
+     "gap": 3.6,
+     "ev": 0.0054,
+     "ev_close": -0.0647,
      "result": "W"
     },
     {
@@ -122,7 +160,7 @@
      "market": "spread",
      "dog": false,
      "gap": 4.0,
-     "ev": 0.0211,
+     "ev": 0.0347,
      "ev_close": -0.0308,
      "result": "W"
     },
@@ -131,7 +169,7 @@
      "market": "ml",
      "dog": true,
      "gap": 4.0,
-     "ev": 0.0841,
+     "ev": 0.1048,
      "ev_close": -0.0378,
      "result": "W"
     },
@@ -140,7 +178,7 @@
      "market": "spread",
      "dog": false,
      "gap": 3.4,
-     "ev": 0.0624,
+     "ev": 0.0807,
      "ev_close": 0.1699,
      "result": "L"
     },
@@ -149,7 +187,7 @@
      "market": "ml",
      "dog": true,
      "gap": 3.8,
-     "ev": 0.0191,
+     "ev": 0.0423,
      "ev_close": -0.0596,
      "result": "W"
     },
@@ -157,9 +195,27 @@
      "week": 7,
      "market": "spread",
      "dog": false,
+     "gap": 3.4,
+     "ev": 0.0042,
+     "ev_close": 0.0077,
+     "result": "L"
+    },
+    {
+     "week": 7,
+     "market": "spread",
+     "dog": false,
      "gap": 4.6,
-     "ev": 0.0032,
+     "ev": 0.0135,
      "ev_close": 0.2614,
+     "result": "W"
+    },
+    {
+     "week": 7,
+     "market": "ml",
+     "dog": true,
+     "gap": 4.6,
+     "ev": 0.0157,
+     "ev_close": 0.0054,
      "result": "W"
     },
     {
@@ -167,7 +223,7 @@
      "market": "spread",
      "dog": false,
      "gap": 10.8,
-     "ev": 0.0264,
+     "ev": 0.0652,
      "ev_close": -0.0193,
      "result": "L"
     },
@@ -176,7 +232,7 @@
      "market": "ml",
      "dog": true,
      "gap": 10.8,
-     "ev": 0.1309,
+     "ev": 0.1959,
      "ev_close": 0.0997,
      "result": "L"
     },
@@ -185,16 +241,25 @@
      "market": "spread",
      "dog": false,
      "gap": 5.3,
-     "ev": 0.0012,
+     "ev": 0.0137,
      "ev_close": 0.0898,
      "result": "W"
+    },
+    {
+     "week": 9,
+     "market": "ml",
+     "dog": true,
+     "gap": 5.3,
+     "ev": 0.0052,
+     "ev_close": 0.134,
+     "result": "L"
     },
     {
      "week": 9,
      "market": "spread",
      "dog": false,
      "gap": 3.4,
-     "ev": 0.054,
+     "ev": 0.0702,
      "ev_close": -0.0495,
      "result": "L"
     },
@@ -203,7 +268,7 @@
      "market": "ml",
      "dog": true,
      "gap": 3.4,
-     "ev": 0.0041,
+     "ev": 0.0183,
      "ev_close": -0.0567,
      "result": "L"
     },
@@ -212,7 +277,7 @@
      "market": "spread",
      "dog": false,
      "gap": 3.5,
-     "ev": 0.0166,
+     "ev": 0.0402,
      "ev_close": 0.2074,
      "result": "L"
     },
@@ -221,7 +286,7 @@
      "market": "ml",
      "dog": false,
      "gap": 3.5,
-     "ev": 0.0409,
+     "ev": 0.0508,
      "ev_close": 0.2054,
      "result": "W"
     },
@@ -230,7 +295,7 @@
      "market": "spread",
      "dog": false,
      "gap": 3.2,
-     "ev": 0.0036,
+     "ev": 0.0131,
      "ev_close": 0.0145,
      "result": "L"
     },
@@ -239,7 +304,7 @@
      "market": "ml",
      "dog": true,
      "gap": 3.2,
-     "ev": 0.156,
+     "ev": 0.1755,
      "ev_close": -0.0642,
      "result": "L"
     },
@@ -248,7 +313,7 @@
      "market": "ml",
      "dog": true,
      "gap": 3.4,
-     "ev": 0.0599,
+     "ev": 0.0756,
      "ev_close": -0.0251,
      "result": "W"
     },
@@ -257,55 +322,311 @@
      "market": "ml",
      "dog": true,
      "gap": 9.5,
-     "ev": 0.0072,
+     "ev": 0.0632,
      "ev_close": -0.1003,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "spread",
+     "dog": false,
+     "gap": 4.9,
+     "ev": 0.005,
+     "ev_close": -0.0327,
+     "result": "W"
+    },
+    {
+     "week": 12,
+     "market": "ml",
+     "dog": false,
+     "gap": 4.9,
+     "ev": 0.0375,
+     "ev_close": -0.022,
+     "result": "W"
+    },
+    {
+     "week": 12,
+     "market": "spread",
+     "dog": false,
+     "gap": 3.6,
+     "ev": 0.0024,
+     "ev_close": 0.0755,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "ml",
+     "dog": true,
+     "gap": 4.6,
+     "ev": 0.1408,
+     "ev_close": 0.1299,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "ml",
+     "dog": true,
+     "gap": 3.2,
+     "ev": 0.0345,
+     "ev_close": 0.0102,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "spread",
+     "dog": false,
+     "gap": 9.7,
+     "ev": 0.0908,
+     "ev_close": 0.1947,
+     "result": "W"
+    },
+    {
+     "week": 12,
+     "market": "ml",
+     "dog": true,
+     "gap": 9.7,
+     "ev": 0.1545,
+     "ev_close": 0.3434,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "ml",
+     "dog": true,
+     "gap": 3.6,
+     "ev": 0.0021,
+     "ev_close": 0.1618,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "spread",
+     "dog": false,
+     "gap": 6.1,
+     "ev": 0.0523,
+     "ev_close": 0.1004,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "ml",
+     "dog": true,
+     "gap": 6.1,
+     "ev": 0.1369,
+     "ev_close": 0.2196,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "spread",
+     "dog": false,
+     "gap": 3.4,
+     "ev": 0.0058,
+     "ev_close": 0.0946,
+     "result": "L"
+    },
+    {
+     "week": 13,
+     "market": "spread",
+     "dog": false,
+     "gap": 6.2,
+     "ev": 0.0069,
+     "ev_close": 0.1034,
+     "result": "L"
+    },
+    {
+     "week": 13,
+     "market": "spread",
+     "dog": false,
+     "gap": 4.0,
+     "ev": 0.0391,
+     "ev_close": -0.0229,
+     "result": "W"
+    },
+    {
+     "week": 13,
+     "market": "ml",
+     "dog": true,
+     "gap": 4.0,
+     "ev": 0.0549,
+     "ev_close": -0.0433,
+     "result": "W"
+    },
+    {
+     "week": 13,
+     "market": "spread",
+     "dog": false,
+     "gap": 6.2,
+     "ev": 0.0405,
+     "ev_close": 0.0264,
+     "result": "L"
+    },
+    {
+     "week": 13,
+     "market": "ml",
+     "dog": true,
+     "gap": 6.2,
+     "ev": 0.0315,
+     "ev_close": 0.0051,
+     "result": "L"
+    },
+    {
+     "week": 13,
+     "market": "spread",
+     "dog": false,
+     "gap": 5.1,
+     "ev": 0.0036,
+     "ev_close": -0.1265,
+     "result": "L"
+    },
+    {
+     "week": 13,
+     "market": "spread",
+     "dog": false,
+     "gap": 5.0,
+     "ev": 0.015,
+     "ev_close": -0.0215,
+     "result": "W"
+    },
+    {
+     "week": 13,
+     "market": "ml",
+     "dog": true,
+     "gap": 5.0,
+     "ev": 0.0245,
+     "ev_close": -0.0405,
+     "result": "W"
+    },
+    {
+     "week": 13,
+     "market": "ml",
+     "dog": true,
+     "gap": 3.3,
+     "ev": 0.0703,
+     "ev_close": 0.1528,
+     "result": "W"
+    },
+    {
+     "week": 13,
+     "market": "spread",
+     "dog": false,
+     "gap": 3.2,
+     "ev": 0.0173,
+     "ev_close": 0.0282,
+     "result": "L"
+    },
+    {
+     "week": 13,
+     "market": "ml",
+     "dog": true,
+     "gap": 3.2,
+     "ev": 0.0909,
+     "ev_close": 0.0707,
      "result": "L"
     }
    ]
   },
   {
    "set": "re-locked (within 3 at the last update)",
-   "n": 1,
-   "w": 0,
-   "l": 1,
-   "units": -1.0,
-   "ev": 0.053,
-   "ev_close": -0.0398,
-   "ev_close_n": 1,
-   "ml": 0,
+   "n": 7,
+   "w": 1,
+   "l": 6,
+   "units": -2.14,
+   "ev": 0.0517,
+   "ev_close": -0.0066,
+   "ev_close_n": 7,
+   "ml": 4,
    "by_week": {
-    "9": 1
+    "7": 1,
+    "9": 2,
+    "12": 1,
+    "13": 3
    },
    "picks": [
+    {
+     "week": 7,
+     "market": "spread",
+     "dog": false,
+     "gap": 2.9,
+     "ev": 0.0293,
+     "ev_close": -0.029,
+     "result": "L"
+    },
     {
      "week": 9,
      "market": "spread",
      "dog": true,
      "gap": 2.3,
-     "ev": 0.053,
+     "ev": 0.0696,
      "ev_close": -0.0398,
+     "result": "L"
+    },
+    {
+     "week": 9,
+     "market": "ml",
+     "dog": true,
+     "gap": 2.3,
+     "ev": 0.0019,
+     "ev_close": -0.0567,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "ml",
+     "dog": true,
+     "gap": 2.7,
+     "ev": 0.0902,
+     "ev_close": 0.0185,
+     "result": "L"
+    },
+    {
+     "week": 13,
+     "market": "ml",
+     "dog": true,
+     "gap": 2.3,
+     "ev": 0.0827,
+     "ev_close": 0.0571,
+     "result": "W"
+    },
+    {
+     "week": 13,
+     "market": "spread",
+     "dog": false,
+     "gap": 2.7,
+     "ev": 0.0274,
+     "ev_close": 0.0061,
+     "result": "L"
+    },
+    {
+     "week": 13,
+     "market": "ml",
+     "dog": true,
+     "gap": 2.7,
+     "ev": 0.0611,
+     "ev_close": -0.0026,
      "result": "L"
     }
    ]
   },
   {
    "set": "still 3+ at the last update",
-   "n": 15,
-   "w": 10,
-   "l": 5,
-   "units": 14.06,
-   "ev": 0.0535,
-   "ev_close": -0.0163,
-   "ev_close_n": 15,
-   "ml": 9,
+   "n": 29,
+   "w": 16,
+   "l": 13,
+   "units": 11.95,
+   "ev": 0.065,
+   "ev_close": 0.0243,
+   "ev_close_n": 28,
+   "ml": 18,
    "by_week": {
     "1": 2,
-    "2": 5,
-    "3": 2,
+    "2": 6,
+    "3": 4,
     "4": 2,
-    "9": 1,
-    "10": 2,
-    "11": 1
+    "9": 3,
+    "10": 3,
+    "11": 1,
+    "12": 8
    },
    "picks": [
     {
@@ -313,7 +634,7 @@
      "market": "ml",
      "dog": true,
      "gap": 3.7,
-     "ev": 0.0106,
+     "ev": 0.0306,
      "ev_close": -0.033,
      "result": "L"
     },
@@ -322,7 +643,7 @@
      "market": "ml",
      "dog": true,
      "gap": 4.4,
-     "ev": 0.0879,
+     "ev": 0.1133,
      "ev_close": -0.0679,
      "result": "W"
     },
@@ -331,7 +652,7 @@
      "market": "ml",
      "dog": true,
      "gap": 3.0,
-     "ev": 0.0336,
+     "ev": 0.0473,
      "ev_close": -0.002,
      "result": "W"
     },
@@ -340,7 +661,7 @@
      "market": "spread",
      "dog": false,
      "gap": 5.1,
-     "ev": 0.0119,
+     "ev": 0.0343,
      "ev_close": -0.0005,
      "result": "W"
     },
@@ -349,7 +670,7 @@
      "market": "ml",
      "dog": true,
      "gap": 5.1,
-     "ev": 0.1533,
+     "ev": 0.1834,
      "ev_close": 0.019,
      "result": "W"
     },
@@ -358,7 +679,7 @@
      "market": "spread",
      "dog": false,
      "gap": 3.3,
-     "ev": 0.0209,
+     "ev": 0.0328,
      "ev_close": -0.0191,
      "result": "W"
     },
@@ -367,16 +688,25 @@
      "market": "ml",
      "dog": true,
      "gap": 3.3,
-     "ev": 0.0308,
+     "ev": 0.0472,
      "ev_close": -0.0569,
      "result": "W"
+    },
+    {
+     "week": 2,
+     "market": "ml",
+     "dog": true,
+     "gap": 3.6,
+     "ev": 0.0645,
+     "ev_close": null,
+     "result": "L"
     },
     {
      "week": 3,
      "market": "spread",
      "dog": false,
      "gap": 3.8,
-     "ev": 0.0704,
+     "ev": 0.0789,
      "ev_close": 0.0583,
      "result": "W"
     },
@@ -385,16 +715,34 @@
      "market": "ml",
      "dog": true,
      "gap": 4.4,
-     "ev": 0.138,
+     "ev": 0.1662,
      "ev_close": 0.0006,
      "result": "L"
+    },
+    {
+     "week": 3,
+     "market": "spread",
+     "dog": false,
+     "gap": 4.1,
+     "ev": 0.0093,
+     "ev_close": 0.0703,
+     "result": "W"
+    },
+    {
+     "week": 3,
+     "market": "ml",
+     "dog": true,
+     "gap": 4.1,
+     "ev": 0.0385,
+     "ev_close": 0.1036,
+     "result": "W"
     },
     {
      "week": 4,
      "market": "spread",
      "dog": false,
      "gap": 4.5,
-     "ev": 0.0025,
+     "ev": 0.0187,
      "ev_close": -0.0178,
      "result": "W"
     },
@@ -403,34 +751,61 @@
      "market": "ml",
      "dog": true,
      "gap": 4.5,
-     "ev": 0.063,
+     "ev": 0.0863,
      "ev_close": -0.0114,
      "result": "W"
+    },
+    {
+     "week": 9,
+     "market": "ml",
+     "dog": true,
+     "gap": 5.2,
+     "ev": 0.0063,
+     "ev_close": 0.1564,
+     "result": "L"
     },
     {
      "week": 9,
      "market": "spread",
      "dog": false,
      "gap": 3.3,
-     "ev": 0.0317,
+     "ev": 0.0438,
      "ev_close": 0.0287,
      "result": "W"
+    },
+    {
+     "week": 9,
+     "market": "ml",
+     "dog": true,
+     "gap": 3.3,
+     "ev": 0.0584,
+     "ev_close": 0.0119,
+     "result": "L"
     },
     {
      "week": 10,
      "market": "spread",
      "dog": false,
      "gap": 4.9,
-     "ev": 0.0156,
+     "ev": 0.0268,
      "ev_close": 0.0407,
      "result": "L"
     },
     {
      "week": 10,
      "market": "ml",
+     "dog": false,
+     "gap": 4.9,
+     "ev": 0.0064,
+     "ev_close": 0.0247,
+     "result": "W"
+    },
+    {
+     "week": 10,
+     "market": "ml",
      "dog": true,
      "gap": 3.2,
-     "ev": 0.0616,
+     "ev": 0.0796,
      "ev_close": -0.1406,
      "result": "L"
     },
@@ -439,33 +814,162 @@
      "market": "ml",
      "dog": true,
      "gap": 9.5,
-     "ev": 0.0712,
+     "ev": 0.1308,
      "ev_close": -0.0432,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "spread",
+     "dog": false,
+     "gap": 4.9,
+     "ev": 0.005,
+     "ev_close": -0.0327,
+     "result": "W"
+    },
+    {
+     "week": 12,
+     "market": "ml",
+     "dog": false,
+     "gap": 4.9,
+     "ev": 0.0375,
+     "ev_close": -0.022,
+     "result": "W"
+    },
+    {
+     "week": 12,
+     "market": "ml",
+     "dog": true,
+     "gap": 4.1,
+     "ev": 0.1764,
+     "ev_close": 0.1093,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "spread",
+     "dog": false,
+     "gap": 7.5,
+     "ev": 0.0614,
+     "ev_close": 0.1049,
+     "result": "W"
+    },
+    {
+     "week": 12,
+     "market": "ml",
+     "dog": true,
+     "gap": 7.5,
+     "ev": 0.1363,
+     "ev_close": 0.1814,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "spread",
+     "dog": false,
+     "gap": 5.1,
+     "ev": 0.0567,
+     "ev_close": 0.0405,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "ml",
+     "dog": true,
+     "gap": 5.1,
+     "ev": 0.1032,
+     "ev_close": 0.0819,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "spread",
+     "dog": false,
+     "gap": 3.4,
+     "ev": 0.0058,
+     "ev_close": 0.0946,
      "result": "L"
     }
    ]
   },
   {
    "set": "re-locked, same side",
-   "n": 1,
-   "w": 0,
-   "l": 1,
-   "units": -1.0,
-   "ev": 0.053,
-   "ev_close": -0.0398,
-   "ev_close_n": 1,
-   "ml": 0,
+   "n": 7,
+   "w": 1,
+   "l": 6,
+   "units": -2.14,
+   "ev": 0.0517,
+   "ev_close": -0.0066,
+   "ev_close_n": 7,
+   "ml": 4,
    "by_week": {
-    "9": 1
+    "7": 1,
+    "9": 2,
+    "12": 1,
+    "13": 3
    },
    "picks": [
+    {
+     "week": 7,
+     "market": "spread",
+     "dog": false,
+     "gap": 2.9,
+     "ev": 0.0293,
+     "ev_close": -0.029,
+     "result": "L"
+    },
     {
      "week": 9,
      "market": "spread",
      "dog": true,
      "gap": 2.3,
-     "ev": 0.053,
+     "ev": 0.0696,
      "ev_close": -0.0398,
+     "result": "L"
+    },
+    {
+     "week": 9,
+     "market": "ml",
+     "dog": true,
+     "gap": 2.3,
+     "ev": 0.0019,
+     "ev_close": -0.0567,
+     "result": "L"
+    },
+    {
+     "week": 12,
+     "market": "ml",
+     "dog": true,
+     "gap": 2.7,
+     "ev": 0.0902,
+     "ev_close": 0.0185,
+     "result": "L"
+    },
+    {
+     "week": 13,
+     "market": "ml",
+     "dog": true,
+     "gap": 2.3,
+     "ev": 0.0827,
+     "ev_close": 0.0571,
+     "result": "W"
+    },
+    {
+     "week": 13,
+     "market": "spread",
+     "dog": false,
+     "gap": 2.7,
+     "ev": 0.0274,
+     "ev_close": 0.0061,
+     "result": "L"
+    },
+    {
+     "week": 13,
+     "market": "ml",
+     "dog": true,
+     "gap": 2.7,
+     "ev": 0.0611,
+     "ev_close": -0.0026,
      "result": "L"
     }
    ]
