@@ -436,6 +436,30 @@ def ref_book(books: dict[str, dict]) -> str | None:
     return next((b for b in ("fanduel", "draftkings") if b in books), None)
 
 
+# The winner's curse (2026-12-11 recalibration, scratchpad recal/): on every tracked prop at every committed build
+# 2026-10-20 to 12-03 (22,790 graded at the last build before the tip), the board's chance was honest where it saw
+# no edge (EV <= 0: said 50.5-52.1%, won 50.3-51.9%) and 2 to 10 points too high where it saw one, which is the only
+# place it picks: the +EV sides said 52.9% and won 49.1%. The bet book's own even-split chance said 48.7%. A logistic
+# fit of the result on both (+EV sides, 3,367) gave the board's chance 0.32 +- 0.17 and the bet book's 1.17 +- 0.16:
+# a DraftKings or FanDuel price off the reference is the book knowing something more often than the book lagging.
+# The ledger agreed (1,171 graded picks said 53.6%, won 48.3%; the US close said 52.4%). Halfway between the two
+# (SELF_W) the chances came out honest on the picks it leaves (evening, 2%+ EV: 57 props, said 54.8%, won 57.9%),
+# about 1.4 a night instead of 10. In the morning the board's chance carried more weight (0.72 against 0.47).
+SELF_W = 0.5
+SELF_W_FROM = "2026-12-12"
+
+
+def self_weighted(over: float, under: float, push: float, book_p_over: float, w: float) -> tuple[float, float]:
+    """The pick's over and under chances moved `w` of the way (in logit) to the bet book's own no-vig over chance;
+    the push chance is kept."""
+    live = max(1.0 - push, 1e-9)
+    q = min(max(over / live, 1e-6), 1 - 1e-6)
+    b = min(max(book_p_over, 1e-6), 1 - 1e-6)
+    z = (1 - w) * np.log(q / (1 - q)) + w * np.log(b / (1 - b))
+    o = float(1 / (1 + np.exp(-z))) * live
+    return o, live - o
+
+
 @dataclass
 class PropPricerNba:
     """The market's level from Novig's midpoint and FanDuel's and DraftKings' no-vig prices (REF_W; each book's line
@@ -443,6 +467,7 @@ class PropPricerNba:
     the prop), moved toward the model by k (in log rate), priced at DraftKings and FanDuel. A pick is one of the
     two hanging a number or a price that level beats."""
     k: float = 0.0
+    self_w: float = 0.0   # weight of the bet book's own no-vig chance in the pick's chance (SELF_W, from SELF_W_FROM)
 
     def anchor(self, mix: Mix, books: dict[str, dict], market: str | None = None) -> tuple[float | None, str | None]:
         use = [(b, w) for b, w in REF_W.items() if b in books]
@@ -464,6 +489,8 @@ class PropPricerNba:
                 continue
             L = books[b]
             over, push, under = mix.probs(L["line"], lam)
+            if self.self_w and L.get("p_over") is not None:
+                over, under = self_weighted(over, under, push, L["p_over"], self.self_w)
             for side, p, dec in (("over", over, L["over"]), ("under", under, L["under"])):
                 ev = p * (dec - 1) - (1 - p - push)
                 if best is None or ev > best["ev"]:

@@ -58,6 +58,12 @@ OVER_RULE_WEEK = 10
 # Rushing yards went the other way for QBs and RBs alike (overs against the softest run defenses lost to the close:
 # the line over-adjusts), so a rushing tag agrees with the under against a soft run defense (the board flips it).
 TAG_MARKETS = {"pass_yds": ("QB",), "rush_yds": ("QB", "RB"), "rec_yds": ("RB", "WR", "TE"), "receptions": ("RB", "WR", "TE")}
+# From the Saturday 2026-12-12 lock (2026-12-11 recalibration): only a good pick (every check in props/checks.py
+# passes) carries a stake; a +EV-only pick stays on the board at 0u (counted at 1u in the record, like every pick)
+# and is never a Pick of the Week, parlay leg or bet-list pick. Weeks 6 on, the checks' out-of-sample test: good picks
+# said 55.2% and won 56.5% (62, +3.3u, +0.5% at Pinnacle's close); +EV-only picks said 53.7% and won 42.0% (50,
+# -9.9u, -1.2% at the close). The board's chance was honest on the good picks only.
+GOOD_ONLY_FROM = datetime(2026, 12, 12, 10, 0, tzinfo=ET)
 POTW_N = 5
 BET_BOARD = BL.Board(half_life=3, cap=4)   # the bet list (model/betlist.py): three-week half-life, four per lock
 
@@ -479,6 +485,15 @@ def build_section(season: int, week: int, games: pl.DataFrame, now: datetime, ma
             when = {g: now for g in due}
             new_locks = make_picks(xd, s_week, now_b, pricer, when, flag_potw=False, rule=week >= RULE_WEEK,
                                    over_cost=over_costs(shade, week))
+            if now >= GOOD_ONLY_FROM and new_locks:   # a stake only on a good pick (GOOD_ONLY_FROM)
+                teams_l, doubts_l = Teams(hist), prop_doubts(season)
+                for q in new_locks:
+                    key = (q["game_id"], q["gsis_id"], q["market"])
+                    c = prop_checks(q, doubts_l.get((q["week"], q["gsis_id"])),
+                                    teams_l.streak(q["gsis_id"], q["season"], q["week"], q["team"]),
+                                    now_b.get(key), s_week.get(key), pricer)
+                    if c["verdict"] != "good":
+                        q.update(risk=0.0, kelly_u=0.0, stake_note="+EV only: no stake")
             if week >= RULE_WEEK:
                 # what the old rule would have added, off the books: is what the rule passes on worth nothing?
                 kept = {q["id"] for q in new_locks}
@@ -491,7 +506,7 @@ def build_section(season: int, week: int, games: pl.DataFrame, now: datetime, ma
         weekend = [g for g in upcoming["game_id"].to_list() if kick[g].astimezone(ET).weekday() in (5, 6)]  # Sat-Sun, Eastern (Monday locks Monday)
         if weekend and all(_lock_at(kick[g], now, lock_now) <= now for g in weekend):
             pool = [r for r in existing + new_locks if r.get("kind") == "prop" and r["season"] == season
-                    and r["week"] == week and kick[r["game_id"]] > now]
+                    and r["week"] == week and kick[r["game_id"]] > now and r.get("risk", 1.0) > 0]
             if "potw" not in have and pool:
                 seen, top = set(), []
                 for pk in sorted(pool, key=lambda q: -kelly(q)):
@@ -512,7 +527,7 @@ def build_section(season: int, week: int, games: pl.DataFrame, now: datetime, ma
                      "ev_close": _ev_close(q, s_done, close_b)}
                     for q in sim_picks + existing if q.get("kind") == "prop" and q["season"] == season and q["id"] in bl_graded]
             bl_cells = BL.estimate(bl_hist, BET_BOARD)
-            bl_cands = [{"id": q["id"], "cat": bet_cat(q), "tier": BL.tier_of(q["ev"], BET_BOARD), "ev": q["ev"]} for q in new_locks if q["ev"] > 0]
+            bl_cands = [{"id": q["id"], "cat": bet_cat(q), "tier": BL.tier_of(q["ev"], BET_BOARD), "ev": q["ev"]} for q in new_locks if q["ev"] > 0 and q.get("risk", 1.0) > 0]
             new_bl = [BL.marker(f"{season}_{week:02d}:props:betlist:{now.astimezone(ET):%a}", BL.choose(bl_cands, bl_cells, BET_BOARD), bl_cells,
                                 {"season": season, "week": week, "at": now.isoformat()})]
         writes = new_locks + new_parlays + new_bl

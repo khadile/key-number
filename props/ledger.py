@@ -68,7 +68,7 @@ def grade_all(picks: list[dict], stats: dict[tuple[str, str], dict], finished: s
         row = stats.get((p["game_id"], p["gsis_id"]))
         actual = None if row is None else row.get(p["market"])
         res = grade_one(p, actual)
-        out.append({"id": p["id"], "result": res, "units": units_for(res, p["dec"], p.get("risk", STRAIGHT_RISK)),
+        out.append({"id": p["id"], "result": res, "units": units_for(res, p["dec"], STRAIGHT_RISK),   # the record counts every prop at 1u, staked or not
                     "actual": actual, "clv": line_value(p, closes.get((p["game_id"], p["gsis_id"], p["market"], p["book"])))})
     graded = {r["id"]: r for r in out}
     for p in picks:

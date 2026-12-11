@@ -455,6 +455,9 @@ def prop_closes(picks: list[dict], tips: dict, pmap: pl.DataFrame, finished: set
         same = bk.get(p["book"])
         if same:
             r["clv"] = round((same["line"] - p["line"]) if p["side"] == "over" else (p["line"] - same["line"]), 2)
+            if same["line"] == p["line"] and same.get("p_over") is not None:   # the bet book's own close, same line
+                pw = same["p_over"] if p["side"] == "over" else 1 - same["p_over"]
+                r["ev_close_book"] = round(pw * p["dec"] - 1, 4)
         if p.get("mix"):
             mx = p["mix"]
             mix = NP.Mix(NP.minute_draws(mx["exp_min"], mx["sd_min"]), mx["rate"], mx["disp"])
@@ -704,7 +707,7 @@ def main() -> None:
     MX = mixes_of(x) if x.height else {}
     P = load_props(sorted(day_ids), pmap) if day_ids else pl.DataFrame()
     now_b = _books(main_lines(P, pl.lit(now))) if P.height else {}
-    pp = NP.PropPricerNba(PROPS_K)
+    pp = NP.PropPricerNba(PROPS_K, NP.SELF_W if today.isoformat() >= NP.SELF_W_FROM else 0.0)
     p_existing = _edges(read(ledger.PROPS_PICKS))
     p_locked = {p["game_id"] for p in p_existing if p.get("kind") in ("prop", "props_locked")}
     p_writes: list[dict] = []

@@ -41,6 +41,12 @@ LIVE_START_WEEK = 5  # first week whose picks were locked live; earlier 2026 wee
 # the market coming to the model more often than not. Only the 10.7-point game was news. Totals are not held.
 GAP_HOLD = 7.0
 GAP_RULE_FROM = (2026, 11)
+# From week 15 (2026-12-11 recalibration, this season only): a full unit needs 4%+ EV; a +EV pick under that is a
+# half-unit probe and never a Pick of the Week. Weeks 1-13, every +EV spread, total and moneyline with a close
+# (replay and live): 4%+ 52 picks, +2.9% +- 1.4 at Pinnacle's close, +30.9u (weeks 1-7 +0.6%, 8-13 +6.2%); under 4%
+# 78 picks, -0.4% +- 1.1, +2.5u. The EV at the lock ranked the close (correlation 0.21). In weeks 1-5 the size had
+# not mattered (0-2% closed +4.3%); with thirteen weeks it does.
+EV_FULL, EV_FULL_FROM = 0.04, (2026, 15)
 # A held game gets one second look, at its last board update before kickoff (Thursday, Saturday or Monday 10am ET:
 # props.pricing.lock_time), when the injury report has named the quarterback and the model is rebuilt on him.
 # If the model is then within GAP_HOLD points of the market and the held market has a +EV side at the prices of that
@@ -378,11 +384,13 @@ def main() -> None:
                                 "market_spread": ref.get("spread"), "market_total": ref.get("total"),
                                 "locked_at": when.isoformat(), "potw": False,
                                 # a negative-EV side is a lean (no units); quarter Kelly tracked beside flat
-                                "risk": 0.0 if held else flat_risk(pk["ev"]),
+                                "risk": 0.0 if held else (flat_risk(pk["ev"]) * (0.5 if (int(g["season"]), int(g["week"])) >= EV_FULL_FROM
+                                                                                  and pk["ev"] < EV_FULL else 1.0)),
                                 "kelly_u": 0.0 if held else kelly_units(pk["p_win"], pk["dec"], pk["p_push"]),
                                 **({"hold": "gap"} if held else {})})
         if flag_potw:
-            top = picks_of_the_week([p for p in out if not p.get("hold")])
+            top = picks_of_the_week([p for p in out if not p.get("hold")
+                                     and ((p["season"], p["week"]) < EV_FULL_FROM or p["ev"] >= EV_FULL)])
             ids = {p["id"] for p in top}
             for p in out:
                 p["potw"] = p["id"] in ids
