@@ -1362,3 +1362,59 @@ data/       raw/ clean/ lines/ snapshots/   (gitignored)
 ```
 
 Run everything with `.venv/Scripts/python` from the project root.
+
+## 15. Recalibration 2026-12-11 (user: "assume you are a data analyst and ML engineer"; this season's data only)
+
+The user: edges are short-lived, so grade on 2026-27 alone, never a 3-5 year span. Scripts: session scratchpad
+`recal/` (not in the repo): `nba_props_ext.py` pulls every tracked NBA prop from every committed board build (78,432
+snapshots, 130 builds), `nba_grade.py` grades them on hoopR. Model rating at the start (board/rating.py): NFL lines 56
+Some edge, NFL props 43, NBA lines 44, NBA props 44, college 33.
+
+**NBA went dark Dec 4-11 (fixed).** OddsPapi's NBA fixture list (data/oddspapi/fixtures_t132.json) was fetched
+2026-10-20, before the NBA Cup's December dates were set, so `nba.odds.fixture_index` matched no game Dec 4-11 and
+PropLine's snapshot ("propline: no NBA games ahead") priced none: nothing locked for eight days. A hoopR game with no
+fixture now gets a stand-in id `espn<game_id>` (`nba.odds.STANDIN`, `is_standin`): PropLine prices it, OddsPapi is
+never asked, and its close is the last PropLine snapshot before the tip (the evening build). NFL: the fixture list
+ends with the regular season (2027-01-10); playoff games will need the same before mid-January.
+
+**NBA props: the winner's curse (fixed from 2026-12-12, `nba/props.py SELF_W`).**
+- On all 22,790 tracked props at the last build before the tip, the board's chance was honest where it saw no edge
+  (EV <= 0) and 2-10 points high where it saw one, the only place it picks: +EV sides said 52.9%, won 49.1%; the bet
+  book's own even split said 48.7%. Fit of the result on both (+EV sides, 3,367): board 0.32 +- 0.17, bet book 1.17
+  +- 0.16. Ledger: 1,171 graded picks said 53.6%, won 48.3%, -5.4% a pick. A DraftKings/FanDuel price off the
+  reference is the book knowing something (news, minutes) more often than the book lagging.
+- The "EV at the close" yardstick was inflated for the same reason: the close said 52.4% on those picks. The props
+  rubric score (+0.1% at the close) flattered them. Grading now also records `ev_close_book` (the bet book's own
+  closing no-vig, same line): read that first.
+- Fix: the chance moves halfway (logit) to the bet book's own no-vig price before EV, stake and Kelly. In sample:
+  evening 2%+ props said 54.8%, won 57.9% (57, ~1.4 a night against ~10). Walk-forward (weights refit daily, 14-day
+  half-life) nothing beat zero by 2 SE either way: this is honesty, not a found edge. Fewer picks is the point.
+- Morning prices differ: there the board's chance weighed 0.72 against the book's 0.47 and +EV leans returned -1%
+  (evening -5%). The books lag in the morning and catch up by 5:45pm. Not acted on (morning 2%+ -3% +- 4).
+- Overs since 2026-11-11 hit at their even-split price at every book (gap ~0; -2 to -2.6 points before). The learned
+  over shift (~-0.03 logit) is mostly the first three weeks; its 14-day half-life will let it fade.
+
+**NBA game lines: the rebuilt model has no say, as tested.** Section 13's test (k raw at or below zero for a month):
+132 games on model_v 2, spreads raw k -0.06 (moves toward it 50.8%), totals +0.02 (51.5%); its sides covered 46.8%
+and 46.0%. k stays 0 and the board stays line shopping: +EV picks 39-42 at 1u, +1.8% at the close (SE 1.0), 81 picks.
+
+**NFL game lines: EV size matters now (from week 15, `board/build.py EV_FULL`).** Every +EV spread, total and
+moneyline with a close, weeks 1-13: 4%+ 52 picks +2.9% +- 1.4 at Pinnacle's close, +30.9u (weeks 1-7 +0.6%, 8-13
++6.2%), mostly moneylines (42, +3.3%); under 4% 78 picks -0.4% +- 1.1. Correlation of EV at the lock with EV
+at the close 0.21. Rule: 1u at 4%+, 0.5u under it, Picks of the Week from 4%+ only. Leans unchanged.
+
+**NFL props: stake only good picks (from the Saturday 2026-12-12 lock, `props/section.py GOOD_ONLY_FROM`).** Weeks 6
+on (the checks' test): good 62 picks said 55.2%, won 56.5%, +3.3u, +0.5% at the close; +EV-only 50 said 53.7%, won
+42.0%, -9.9u, -1.2%. A +EV-only prop is now 0u, never a Pick of the Week, parlay leg or bet-list pick; every prop
+still counts at 1u in the record (props/ledger.py grades at 1u). Overs since the week 10 rule: 2 picks (it works).
+
+**College: back the big win is the lead; fade the cover alone is not.** Big win 198-145 (57.7%; 58.3% against the
+closing number; 55.7% to Nov 27, 60.4% after). Fade the cover alone 163-167 (49.4%, 330); its record is the games
+where both leads agree (56-28, 66.7%). EV at the close reads -5% for both because ESPN's college lines barely move
+(line value -0.1 points): the yardstick sees only the vig, so the rubric's 33 is not the leads' result. Paper only
+(user's choice); a probe stake on big win, and both-agree games, is the user's call.
+
+**Live engine:** no flag since 2026-10-27 (the laptop has not run it). 63 plays: props 19-23, game markets 13-8.
+
+**Read at the next checkup:** NBA props by `ev_close_book` and stated vs won from 2026-12-12 (if still below stated,
+raise SELF_W); NFL lines 4%+ against under 4% from week 15; NFL props good vs +EV-only; NBA lines k.
