@@ -46,7 +46,7 @@ GAP_RULE_FROM = (2026, 11)
 # (replay and live): 4%+ 52 picks, +2.9% +- 1.4 at Pinnacle's close, +30.9u (weeks 1-7 +0.6%, 8-13 +6.2%); under 4%
 # 78 picks, -0.4% +- 1.1, +2.5u. The EV at the lock ranked the close (correlation 0.21). In weeks 1-5 the size had
 # not mattered (0-2% closed +4.3%); with thirteen weeks it does.
-EV_FULL, EV_FULL_FROM = 0.04, (2026, 15)
+EV_FULL, EV_FULL_FROM = 0.04, (2026, 1)  # TEST ONLY
 # A held game gets one second look, at its last board update before kickoff (Thursday, Saturday or Monday 10am ET:
 # props.pricing.lock_time), when the injury report has named the quarterback and the model is rebuilt on him.
 # If the model is then within GAP_HOLD points of the market and the held market has a +EV side at the prices of that

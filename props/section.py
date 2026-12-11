@@ -63,7 +63,7 @@ TAG_MARKETS = {"pass_yds": ("QB",), "rush_yds": ("QB", "RB"), "rec_yds": ("RB", 
 # and is never a Pick of the Week, parlay leg or bet-list pick. Weeks 6 on, the checks' out-of-sample test: good picks
 # said 55.2% and won 56.5% (62, +3.3u, +0.5% at Pinnacle's close); +EV-only picks said 53.7% and won 42.0% (50,
 # -9.9u, -1.2% at the close). The board's chance was honest on the good picks only.
-GOOD_ONLY_FROM = datetime(2026, 12, 12, 10, 0, tzinfo=ET)
+GOOD_ONLY_FROM = datetime(2026, 12, 1, 10, 0, tzinfo=ET)  # TEST ONLY
 POTW_N = 5
 BET_BOARD = BL.Board(half_life=3, cap=4)   # the bet list (model/betlist.py): three-week half-life, four per lock
 
