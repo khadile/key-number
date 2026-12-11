@@ -76,7 +76,21 @@ def fixture_index() -> pl.DataFrame:
     g = s.select("game_id", "season", "season_type", pl.col("home_abbreviation").alias("home"),
                  pl.col("away_abbreviation").alias("away"), pl.col("game_date_time").dt.convert_time_zone("UTC").alias("tip"))
     j = f.join(g, on=["home", "away"], how="inner").filter(((pl.col("start") - pl.col("tip")).dt.total_hours().abs() <= 30))
-    return j.sort("start").unique("game_id", keep="last").select("fixture_id", "game_id", "season", "home", "away", "start", "tip")
+    j = j.sort("start").unique("game_id", keep="last").select("fixture_id", "game_id", "season", "home", "away", "start", "tip")
+    # A game the cached fixture list does not have (it was fetched 2026-10-20, before the NBA Cup's December dates were
+    # set: no NBA game Dec 4-11 was priced) gets a stand-in id. PropLine prices it under that id; OddsPapi has nothing
+    # for it (`is_standin`), so its close is the last PropLine snapshot before the tip.
+    cur = g.filter((pl.col("season") == pl.col("season").max()) & pl.col("tip").is_not_null()).join(j.select("game_id"), on="game_id", how="anti")
+    extra = cur.select((pl.lit(STANDIN) + pl.col("game_id").cast(pl.String)).alias("fixture_id"), "game_id", "season", "home", "away",
+                       pl.col("tip").alias("start"), "tip")
+    return pl.concat([j, extra.cast(j.schema)]).sort("start")
+
+
+STANDIN = "espn"
+
+
+def is_standin(fixture_id: str) -> bool:
+    return str(fixture_id).startswith(STANDIN)
 
 
 def archive(only: list[int] | None = None, past_hours: int = 40, ahead_hours: int = 40) -> None:
@@ -92,6 +106,9 @@ def archive(only: list[int] | None = None, past_hours: int = 40, ahead_hours: in
     n = {"saved": 0, "skipped": 0, "missing": 0, "upcoming": 0}
     for r in idx.iter_rows(named=True):
         fid, ended = r["fixture_id"], r["start"] + timedelta(hours=4)
+        if is_standin(fid):   # not in OddsPapi's fixture list: nothing to ask it for
+            n["missing"] += 1
+            continue
         hp, pp, lp = HIST / f"{fid}.parquet", PROPS / f"{fid}.parquet", MILESTONES / f"{fid}.parquet"
         done = lambda p: p.exists() and datetime.fromtimestamp(p.stat().st_mtime, timezone.utc) > ended
         if done(hp) and done(pp) and done(lp) and not only:
@@ -151,6 +168,9 @@ def archive_exchange(past_hours: int = 40, ahead_hours: int = 30) -> None:
     n = {"snapshots": 0, "closes": 0, "skipped": 0, "missing": 0, "upcoming": 0}
     for r in idx.iter_rows(named=True):
         fid, tip = r["fixture_id"], r["tip"]
+        if is_standin(fid):
+            n["missing"] += 1
+            continue
         f = NOVIG / f"{fid}.parquet"
         old = pl.read_parquet(f) if f.exists() else None
         started = tip <= now
