@@ -704,3 +704,5 @@
 {"id": "401910087:total", "result": "W", "units": 0.8772, "clv": 2.0, "ev_close": 0.0183, "p_close": 0.5424, "close_margin": -4.19, "close_total": 235.69, "graded_at": "2026-12-04T15:49:23.033500+00:00"}
 {"id": "401910089:spread", "result": "L", "units": -1.0, "clv": 0.0, "ev_close": -0.0282, "p_close": 0.5046, "close_margin": 10.64, "close_total": 227.31, "graded_at": "2026-12-04T15:49:23.033500+00:00"}
 {"id": "401910089:total", "result": "L", "units": -1.0, "clv": -2.0, "ev_close": -0.1318, "p_close": 0.4587, "close_margin": 10.64, "close_total": 227.31, "graded_at": "2026-12-04T15:49:23.033500+00:00"}
+{"id": "401909456:spread", "result": "L", "units": -1.0, "clv": -0.5, "ev_close": -0.0569, "p_close": 0.483, "close_margin": -1.92, "close_total": 213.5, "graded_at": "2026-12-12T15:46:27.130907+00:00"}
+{"id": "401909456:total", "result": "L", "units": -1.0, "clv": 0.0, "ev_close": -0.0238, "p_close": 0.5, "close_margin": -1.92, "close_total": 213.5, "graded_at": "2026-12-12T15:46:27.130907+00:00"}
