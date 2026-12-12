@@ -216,3 +216,8 @@
 {"kind": "prop", "id": "2026_14_MIN_NE:00-0038476:pass_yds", "game_id": "2026_14_MIN_NE", "verdict": "good", "failed": [], "at": "2026-12-10T15:15:37.136404+00:00"}
 {"kind": "prop", "id": "2026_14_MIN_NE:00-0036875:rush_yds", "game_id": "2026_14_MIN_NE", "verdict": "good", "failed": [], "at": "2026-12-10T15:15:37.136404+00:00"}
 {"kind": "prop", "id": "2026_14_MIN_NE:00-0033090:rec_yds", "game_id": "2026_14_MIN_NE", "verdict": "good", "failed": [], "at": "2026-12-10T15:15:37.136404+00:00"}
+{"kind": "prop", "id": "2026_14_BUF_GB:00-0037261:rec_yds", "game_id": "2026_14_BUF_GB", "verdict": "good", "failed": [], "at": "2026-12-12T15:15:36.505054+00:00"}
+{"kind": "prop", "id": "2026_14_IND_PHI:00-0040128:rec_yds", "game_id": "2026_14_IND_PHI", "verdict": "good", "failed": [], "at": "2026-12-12T15:15:36.505054+00:00"}
+{"kind": "prop", "id": "2026_14_IND_PHI:00-0032951:rec_yds", "game_id": "2026_14_IND_PHI", "verdict": "good", "failed": [], "at": "2026-12-12T15:15:36.505054+00:00"}
+{"kind": "prop", "id": "2026_14_LA_SF:00-0039738:rush_yds", "game_id": "2026_14_LA_SF", "verdict": "good", "failed": [], "at": "2026-12-12T15:15:36.505054+00:00"}
+{"kind": "prop", "id": "2026_14_NYG_SEA:00-0039165:rush_yds", "game_id": "2026_14_NYG_SEA", "verdict": "good", "failed": [], "at": "2026-12-12T15:15:36.505054+00:00"}

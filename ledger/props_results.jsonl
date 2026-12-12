@@ -172,3 +172,7 @@
 {"id": "2026_13_SF_NYG:00-0035250:rush_yds", "result": "W", "units": 0.8695999999999999, "actual": 21.0, "clv": 6.0, "graded_at": "2026-12-07T15:18:34.573654+00:00"}
 {"id": "2026_13:props:golden", "result": "W", "units": 1.23377356, "actual": null, "clv": null, "graded_at": "2026-12-07T15:18:34.573654+00:00"}
 {"id": "2026_13:props:lottery", "result": "L", "units": -0.5, "actual": null, "clv": null, "graded_at": "2026-12-07T15:18:34.573654+00:00"}
+{"id": "2026_14_MIN_NE:00-0035229:rec_yds", "result": "L", "units": -1.0, "actual": 48.0, "clv": 2.0, "graded_at": "2026-12-12T15:16:48.453577+00:00"}
+{"id": "2026_14_MIN_NE:00-0038476:pass_yds", "result": "W", "units": 0.8929, "actual": 163.0, "clv": 4.0, "graded_at": "2026-12-12T15:16:48.453577+00:00"}
+{"id": "2026_14_MIN_NE:00-0036875:rush_yds", "result": "W", "units": 0.9091, "actual": 34.0, "clv": 3.0, "graded_at": "2026-12-12T15:16:48.453577+00:00"}
+{"id": "2026_14_MIN_NE:00-0033090:rec_yds", "result": "L", "units": -1.0, "actual": 43.0, "clv": 0.0, "graded_at": "2026-12-12T15:16:48.453577+00:00"}

@@ -320,3 +320,5 @@
 {"id": "2026_13_DAL_SEA:total", "result": "W", "units": 0.9523999999999999, "clv": 1.0, "graded_at": "2026-12-08T15:16:21.921314+00:00"}
 {"id": "2026_13_DAL_SEA:ml", "result": "L", "units": -1.0, "clv": null, "graded_at": "2026-12-08T15:16:21.921314+00:00"}
 {"id": "2026_13:lottery", "result": "L", "units": -0.5, "clv": null, "graded_at": "2026-12-08T15:16:21.921314+00:00"}
+{"id": "2026_14_MIN_NE:spread", "result": "W", "units": 0.8772, "clv": 0.5, "graded_at": "2026-12-12T15:16:01.320596+00:00"}
+{"id": "2026_14_MIN_NE:total", "result": "W", "units": 0.9259, "clv": 0.0, "graded_at": "2026-12-12T15:16:01.320596+00:00"}
