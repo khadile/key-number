@@ -176,3 +176,10 @@
 {"id": "2026_14_MIN_NE:00-0038476:pass_yds", "result": "W", "units": 0.8929, "actual": 163.0, "clv": 4.0, "graded_at": "2026-12-12T15:16:48.453577+00:00"}
 {"id": "2026_14_MIN_NE:00-0036875:rush_yds", "result": "W", "units": 0.9091, "actual": 34.0, "clv": 3.0, "graded_at": "2026-12-12T15:16:48.453577+00:00"}
 {"id": "2026_14_MIN_NE:00-0033090:rec_yds", "result": "L", "units": -1.0, "actual": 43.0, "clv": 0.0, "graded_at": "2026-12-12T15:16:48.453577+00:00"}
+{"id": "2026_14_BUF_GB:00-0037261:rec_yds", "result": "L", "units": -1.0, "actual": 68.0, "clv": 0.0, "graded_at": "2026-12-14T15:18:30.124757+00:00"}
+{"id": "2026_14_IND_PHI:00-0040128:rec_yds", "result": "W", "units": 0.8772, "actual": 34.0, "clv": 3.0, "graded_at": "2026-12-14T15:18:30.124757+00:00"}
+{"id": "2026_14_IND_PHI:00-0032951:rec_yds", "result": "L", "units": -1.0, "actual": 56.0, "clv": 3.0, "graded_at": "2026-12-14T15:18:30.124757+00:00"}
+{"id": "2026_14_LA_SF:00-0039738:rush_yds", "result": "L", "units": -1.0, "actual": 93.0, "clv": 0.0, "graded_at": "2026-12-14T15:18:30.124757+00:00"}
+{"id": "2026_14_NYG_SEA:00-0039165:rush_yds", "result": "W", "units": 0.8929, "actual": 65.0, "clv": 1.0, "graded_at": "2026-12-14T15:18:30.124757+00:00"}
+{"id": "2026_14:props:golden", "result": "L", "units": -0.5, "actual": null, "clv": null, "graded_at": "2026-12-14T15:18:30.124757+00:00"}
+{"id": "2026_14:props:lottery", "result": "L", "units": -0.5, "actual": null, "clv": null, "graded_at": "2026-12-14T15:18:30.124757+00:00"}
