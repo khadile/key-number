@@ -791,3 +791,9 @@
 {"id": "401910129:spread", "result": "W", "units": 0.8547, "clv": 5.0, "ev_close": 0.134, "p_close": 0.6114, "close_margin": -1.66, "close_total": 222.28, "graded_at": "2026-12-17T15:56:37.480292+00:00"}
 {"id": "401910129:total", "result": "L", "units": -1.0, "clv": 2.0, "ev_close": 0.0474, "p_close": 0.5486, "close_margin": -1.66, "close_total": 222.28, "graded_at": "2026-12-17T15:56:37.480292+00:00"}
 {"id": "2026-12-16:lottery", "result": "L", "units": -0.5, "graded_at": "2026-12-17T15:56:37.480292+00:00"}
+{"id": "401910130:spread", "result": "L", "units": -1.0, "clv": 0.5, "ev_close": -0.0233, "p_close": 0.5203, "close_margin": -1.81, "close_total": 227.18, "graded_at": "2026-12-18T15:48:51.927613+00:00"}
+{"id": "401910130:total", "result": "L", "units": -1.0, "clv": -0.5, "ev_close": -0.0433, "p_close": 0.4923, "close_margin": -1.81, "close_total": 227.18, "graded_at": "2026-12-18T15:48:51.927613+00:00"}
+{"id": "401910131:spread", "result": "W", "units": 0.9615, "clv": -0.5, "ev_close": -0.0462, "p_close": 0.4863, "close_margin": 7.88, "close_total": 226.29, "graded_at": "2026-12-18T15:48:51.927613+00:00"}
+{"id": "401910131:total", "result": "L", "units": -1.0, "clv": 1.0, "ev_close": 0.0003, "p_close": 0.5171, "close_margin": 7.88, "close_total": 226.29, "graded_at": "2026-12-18T15:48:51.927613+00:00"}
+{"id": "401910132:spread", "result": "W", "units": 0.9091, "clv": 0.5, "ev_close": -0.0014, "p_close": 0.5231, "close_margin": 3.79, "close_total": 233.9, "graded_at": "2026-12-18T15:48:51.927613+00:00"}
+{"id": "401910132:total", "result": "L", "units": -1.0, "clv": -0.5, "ev_close": -0.0704, "p_close": 0.4911, "close_margin": 3.79, "close_total": 233.9, "graded_at": "2026-12-18T15:48:51.927613+00:00"}
