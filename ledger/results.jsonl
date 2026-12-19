@@ -355,3 +355,6 @@
 {"id": "2026_14:lottery", "result": "L", "units": -0.5, "clv": null, "graded_at": "2026-12-14T15:17:50.016983+00:00"}
 {"id": "2026_14_PIT_JAX:spread", "result": "W", "units": 0.9091, "clv": -1.0, "graded_at": "2026-12-15T15:16:14.243284+00:00"}
 {"id": "2026_14_PIT_JAX:total", "result": "W", "units": 0.9523999999999999, "clv": 3.5, "graded_at": "2026-12-15T15:16:14.243284+00:00"}
+{"id": "2026_15_SF_LAC:spread", "result": "W", "units": 0.9091, "clv": 2.0, "graded_at": "2026-12-19T15:16:18.050258+00:00"}
+{"id": "2026_15_SF_LAC:total", "result": "W", "units": 0.8621000000000001, "clv": 0.5, "graded_at": "2026-12-19T15:16:18.050258+00:00"}
+{"id": "2026_15_SF_LAC:ml", "result": "L", "units": -1.0, "clv": null, "graded_at": "2026-12-19T15:16:18.050258+00:00"}

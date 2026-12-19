@@ -183,3 +183,4 @@
 {"id": "2026_14_NYG_SEA:00-0039165:rush_yds", "result": "W", "units": 0.8929, "actual": 65.0, "clv": 1.0, "graded_at": "2026-12-14T15:18:30.124757+00:00"}
 {"id": "2026_14:props:golden", "result": "L", "units": -0.5, "actual": null, "clv": null, "graded_at": "2026-12-14T15:18:30.124757+00:00"}
 {"id": "2026_14:props:lottery", "result": "L", "units": -0.5, "actual": null, "clv": null, "graded_at": "2026-12-14T15:18:30.124757+00:00"}
+{"id": "2026_15_SF_LAC:00-0033280:rec_yds", "result": "W", "units": 0.885, "actual": 113.0, "clv": 2.0, "graded_at": "2026-12-19T15:17:12.136929+00:00"}
