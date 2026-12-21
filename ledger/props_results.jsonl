@@ -184,3 +184,17 @@
 {"id": "2026_14:props:golden", "result": "L", "units": -0.5, "actual": null, "clv": null, "graded_at": "2026-12-14T15:18:30.124757+00:00"}
 {"id": "2026_14:props:lottery", "result": "L", "units": -0.5, "actual": null, "clv": null, "graded_at": "2026-12-14T15:18:30.124757+00:00"}
 {"id": "2026_15_SF_LAC:00-0033280:rec_yds", "result": "W", "units": 0.885, "actual": 113.0, "clv": 2.0, "graded_at": "2026-12-19T15:17:12.136929+00:00"}
+{"id": "2026_15_CHI_BUF:00-0037261:rec_yds", "result": "L", "units": -1.0, "actual": 130.0, "clv": 2.0, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
+{"id": "2026_15_CHI_BUF:00-0039919:rec_yds", "result": "L", "units": -1.0, "actual": 102.0, "clv": 2.0, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
+{"id": "2026_15_CIN_CAR:00-0038597:rec_yds", "result": "W", "units": 0.8929, "actual": 3.0, "clv": 2.0, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
+{"id": "2026_15_CLE_NYG:00-0040668:rush_yds", "result": "W", "units": 0.8695999999999999, "actual": 22.0, "clv": 2.0, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
+{"id": "2026_15_DEN_LV:00-0039732:pass_yds", "result": "W", "units": 0.8929, "actual": 326.0, "clv": 6.0, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
+{"id": "2026_15_IND_TEN:00-0040676:pass_yds", "result": "L", "units": -1.0, "actual": 249.0, "clv": -1.0, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
+{"id": "2026_15_IND_TEN:00-0035261:rush_yds", "result": "L", "units": -1.0, "actual": 143.0, "clv": 5.0, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
+{"id": "2026_15_MIA_GB:00-0033858:rec_yds", "result": "W", "units": 0.8772, "actual": 13.0, "clv": 0.0, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
+{"id": "2026_15_NO_TB:00-0039373:rec_yds", "result": "W", "units": 1.21, "actual": 16.0, "clv": 0.0, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
+{"id": "2026_15_NYJ_ARI:00-0036646:receptions", "result": "W", "units": 0.5347999999999999, "actual": 2.0, "clv": 1.0, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
+{"id": "2026_15_SEA_PHI:00-0034844:receptions", "result": "L", "units": -1.0, "actual": 2.0, "clv": 0.0, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
+{"id": "2026_15_SEA_PHI:00-0030061:rec_yds", "result": "L", "units": -1.0, "actual": 12.0, "clv": 3.0, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
+{"id": "2026_15:props:golden", "result": "L", "units": -0.5, "actual": null, "clv": null, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
+{"id": "2026_15:props:lottery", "result": "L", "units": -0.5, "actual": null, "clv": null, "graded_at": "2026-12-21T16:18:41.442227+00:00"}
