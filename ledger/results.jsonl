@@ -396,3 +396,6 @@
 {"id": "2026_15_DET_MIN:ml", "result": "W", "units": 1.6800000000000002, "clv": null, "graded_at": "2026-12-21T16:17:56.569216+00:00"}
 {"id": "2026_15:golden", "result": "L", "units": -0.5, "clv": null, "graded_at": "2026-12-21T16:17:56.569216+00:00"}
 {"id": "2026_15:lottery", "result": "L", "units": -0.5, "clv": null, "graded_at": "2026-12-21T16:17:56.569216+00:00"}
+{"id": "2026_15_NE_KC:spread", "result": "W", "units": 0.9174, "clv": -1.0, "graded_at": "2026-12-22T15:16:17.847530+00:00"}
+{"id": "2026_15_NE_KC:total", "result": "L", "units": -1.0, "clv": 1.5, "graded_at": "2026-12-22T15:16:17.847530+00:00"}
+{"id": "2026_15_NE_KC:ml", "result": "W", "units": 4.47, "clv": null, "graded_at": "2026-12-22T15:16:17.847530+00:00"}
