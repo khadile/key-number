@@ -277,3 +277,9 @@
 {"kind": "game", "id": "2026_16_JAX_DAL:total", "game_id": "2026_16_JAX_DAL", "verdict": "good", "failed": [], "at": "2026-12-22T15:15:39.818283+00:00"}
 {"kind": "game", "id": "2026_16_JAX_DAL:ml", "game_id": "2026_16_JAX_DAL", "verdict": "good", "failed": [], "at": "2026-12-22T15:15:39.818283+00:00"}
 {"kind": "game", "id": "2026_16_NYG_DET:spread", "game_id": "2026_16_NYG_DET", "verdict": "good", "failed": [], "at": "2026-12-22T15:15:39.818283+00:00"}
+{"kind": "game", "id": "2026_16_CLE_BAL:total", "game_id": "2026_16_CLE_BAL", "verdict": "ev", "failed": ["market"], "at": "2026-12-24T16:15:34.296705+00:00"}
+{"kind": "prop", "id": "2026_16_BUF_DEN:00-0034857:rush_yds", "game_id": "2026_16_BUF_DEN", "verdict": "good", "failed": [], "at": "2026-12-24T16:15:34.296705+00:00"}
+{"kind": "prop", "id": "2026_16_GB_CHI:00-0040236:rec_yds", "game_id": "2026_16_GB_CHI", "verdict": "good", "failed": [], "at": "2026-12-24T16:15:34.296705+00:00"}
+{"kind": "prop", "id": "2026_16_GB_CHI:00-0040735:rec_yds", "game_id": "2026_16_GB_CHI", "verdict": "good", "failed": [], "at": "2026-12-24T16:15:34.296705+00:00"}
+{"kind": "prop", "id": "2026_16_GB_CHI:00-0039919:rec_yds", "game_id": "2026_16_GB_CHI", "verdict": "good", "failed": [], "at": "2026-12-24T16:15:34.296705+00:00"}
+{"kind": "prop", "id": "2026_16_HOU_PHI:00-0038555:receptions", "game_id": "2026_16_HOU_PHI", "verdict": "ev", "failed": ["who"], "at": "2026-12-24T16:15:34.296705+00:00"}
