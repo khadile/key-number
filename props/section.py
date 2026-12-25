@@ -26,6 +26,7 @@ from model import betlist as BL
 from model import checks as C
 from model.staking import flat_risk, kelly_of, kelly_units
 from props import ledger
+from props import qb_runs as QR
 from props import shade as SH
 from props.backtest import ROLE_MARKETS, assign_roles, baselines, load
 from props.checks import Teams, prop_checks, prop_doubts
@@ -544,6 +545,16 @@ def build_section(season: int, week: int, games: pl.DataFrame, now: datetime, ma
                 ledger.append(ledger.SHADOW, new_shadow)
                 print(f"props: {len(new_shadow)} picks the old rule would have added, kept off the books")
 
+    # --- quarterback runs, under: a 0.25u probe with its own ledger (props/qb_runs.py); never blocks the build
+    try:
+        qb_due = [g for g in upcoming["game_id"].to_list() if _lock_at(kick[g], now, lock_now) <= now < kick[g]]
+        qbs = [{"game_id": r["game_id"], "gsis_id": r["gsis_id"], "name": r["name"], "team": r["team"], "opp": r["opp"]}
+               for r in (xw.filter(pl.col("role") == "QB1").iter_rows(named=True) if xw.height else ())]
+        qb_runs = QR.run(season, week, games, qbs, now, qb_due, dry_run)
+    except Exception as e:   # noqa: BLE001
+        print(f"qb runs skipped: {type(e).__name__}: {e}")
+        qb_runs = {}
+
     # --- live record: grade, then apply Picks-of-the-Week markers
     all_rows = existing + (new_locks + new_parlays + new_bl if dry_run else [])
     if not dry_run:
@@ -699,6 +710,7 @@ def build_section(season: int, week: int, games: pl.DataFrame, now: datetime, ma
                    "live_rows": (lr := _rows(live_picks, live_results, verdict_by, evq)), "pre_rows": (pr := _rows(sim_picks, sim_results, verdict_by, evq)),
                    "verdicts": {"all": C.tally(pr + lr), "since": C.tally(lr, C.SINCE_WEEK)}, "rule": rule},
         "players": players, "games": games_out, "logs": logs, "parlays": parlays,
+        "qb_runs": qb_runs,
         "betlist": betlist_view(all_rows, live_picks, live_results),
         "model": {"backtest": bt, "study": study, "sgo": sgo, "edge": edge, "shade": shade},
         "mypicks": {"lines": pickable, "results": results},

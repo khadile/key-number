@@ -25,7 +25,8 @@ from pipeline.odds_history import PROP_SCHEMA, _write
 BOOKS = ("pinnacle", "draftkings", "fanduel")
 GAME_MARKETS = ("moneyline", "spreads", "totals")
 NFL_PROPS = {"player_pass_yds": "playertotals-passyards", "player_rush_yds": "playertotals-rushyards",
-             "player_reception_yds": "playertotals-receivingyards", "player_receptions": "playertotals-receptions"}
+             "player_reception_yds": "playertotals-receivingyards", "player_receptions": "playertotals-receptions",
+             "player_rush_attempts": "playertotals-rushattempts"}     # carries: the quarterback-runs probe (props/qb_runs.py)
 NBA_PROPS = {"player_points": "playertotals-points", "player_rebounds": "playertotals-rebounds",
              "player_assists": "playertotals-assists", "player_threes": "playertotals-3pointers",
              "player_points_rebounds_assists": "playertotals-ptsassreb", "player_points_rebounds": "playertotals-ptsreb",
@@ -218,7 +219,7 @@ def snapshot_nfl(ts: datetime | None = None, horizon_days: int = 8) -> None:
     n = {"games": 0, "lines": 0, "props": 0, "atd": 0, "missing": idx.height - len(found), "failed": 0}
     for fid, e in found.items():
         try:
-            o = _odds(propline.SPORT, e["id"], MARKETS + "," + ATD_MARKET)
+            o = _odds(propline.SPORT, e["id"], MARKETS + ",player_rush_attempts," + ATD_MARKET)
         except SystemExit as err:   # the daily budget: stop, the rest keep their last prices
             print(f"propline: {err}")
             break

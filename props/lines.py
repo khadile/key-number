@@ -21,8 +21,8 @@ MARKET_OF = {"playertotals-passyards": "pass_yds", "playertotals-rushyards": "ru
 KEYS = ["game_id", "book", "market", "gsis_id"]
 
 
-def load(game_ids: list[str] | None = None, pregame_only: bool = True) -> pl.DataFrame:
-    """Price points for the four main markets, keyed by nflverse game and player ids."""
+def load(game_ids: list[str] | None = None, pregame_only: bool = True, markets: dict[str, str] = MARKET_OF, gsis: list[str] | None = None) -> pl.DataFrame:
+    """Price points for the four main markets (or `markets`), keyed by nflverse game and player ids; `gsis`: only these players."""
     idx = fixture_index().with_columns(kickoff=pl.col("start").str.to_datetime(time_zone="UTC"))
     if game_ids is not None:
         idx = idx.filter(pl.col("game_id").is_in(game_ids))
@@ -30,8 +30,10 @@ def load(game_ids: list[str] | None = None, pregame_only: bool = True) -> pl.Dat
     if not files:
         return pl.DataFrame()
     players = pl.read_parquet(CLEAN / "prop_players.parquet").select(pl.col("op_id").alias("player"), "gsis_id")
-    P = (pl.scan_parquet(files).filter(pl.col("market").is_in(list(MARKET_OF)))
-         .with_columns(market=pl.col("market").replace_strict(MARKET_OF))
+    if gsis is not None:
+        players = players.filter(pl.col("gsis_id").is_in(gsis))
+    P = (pl.scan_parquet(files).filter(pl.col("market").is_in(list(markets)) & (pl.lit(gsis is None) | pl.col("player").is_in(players["player"].to_list())))
+         .with_columns(market=pl.col("market").replace_strict(markets))
          .collect()
          .join(idx.select("fixture_id", "game_id", "kickoff"), on="fixture_id")
          .join(players, on="player", how="inner"))
