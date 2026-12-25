@@ -12,6 +12,7 @@ name: research
 #   oddspapi-diag    python -m pipeline.oddspapi_diag  (5 free calls: why upcoming games come back empty)
 #   market-scan      python -m pipeline.market_scan     (every market of five leagues at Pinnacle, DraftKings and FanDuel;
 #                    inputs leagues, until, study: fetch and results first, then pipeline.market_scan_study when asked)
+#   nba-dry-run      python -m nba.build --dry-run --lock-now  (the whole NBA build with today's games locking, nothing written)
 #   propline-probe   python -m pipeline.propline_probe  (which quarter and half markets PropLine carries; names only)
 #   nfl-props-scan   python -m props.market_study       (every NFL prop market in the archive: over premium, line shopping)
 #   nfl-dry-run      python -m board.build --dry-run --relock-study  (the whole NFL build, nothing written:
@@ -35,6 +36,7 @@ on:
           - market-scan
           - nfl-props-scan
           - propline-probe
+          - nba-dry-run
       leagues:
         description: "market-scan: leagues to fetch (comma-separated; none = no fetching)"
         type: string
@@ -84,12 +86,20 @@ jobs:
 
       # read only: the builds own this cache, a study never writes it back
       - name: Restore NBA data
-        if: inputs.job == 'nba-line-timing' || inputs.job == 'exchange-test' || inputs.job == 'nba-ml'
+        if: inputs.job == 'nba-line-timing' || inputs.job == 'exchange-test' || inputs.job == 'nba-ml' || inputs.job == 'nba-dry-run'
         uses: actions/cache/restore@v4
         with:
           path: data/nba
           key: nba-data-research
           restore-keys: nba-data-
+
+      - name: NBA dry run
+        if: inputs.job == 'nba-dry-run'
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: python -m nba.build --dry-run --lock-now
 
       - name: Restore nflverse downloads
         if: inputs.job == 'nfl-dry-run' || inputs.job == 'nfl-props-scan'

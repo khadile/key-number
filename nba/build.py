@@ -813,6 +813,15 @@ def main() -> None:
             print(f"graded {len(n1)} game-line picks, {len(n2)} props, {len(n3)} long shots")
         g_results, p_results, ls_results, cal_rows = read(ledger.RESULTS), read(ledger.PROPS_RESULTS), read(LS.RESULTS), read(LS.CAL)
 
+    # --- quarters and halves: a 0.25u probe with its own ledger, locked with each game's props (nba/quarters.py)
+    try:
+        from nba import quarters as NQ
+        q_due = [g["game_id"] for g in day_games if _due(props_lock(g["tip"]), g["tip"], now, a.lock_now)]
+        quarters = NQ.run(day_games, q_due, tips, fmap, finals, now, a.dry_run, a.offline)
+    except Exception as e:   # noqa: BLE001  (a probe never stops the build)
+        print(f"quarters skipped: {type(e).__name__}: {e}")
+        quarters = {}
+
     # --- page data: today's games
     g_by = {}
     gres = {r["id"]: r for r in g_results}
@@ -1007,6 +1016,7 @@ def main() -> None:
         "props": {"players": players, "parlays": daily(prop_rows, p_results, "props:"),
                   "record": {"live": ledger.record_props(live_p, p_results), "rows": _rows(live_p, p_results)},
                   "locked": sorted(p_locked_now), "shade": shade_est, "shadow": _shadow()},
+        "quarters": quarters,
         "betlist": {"lines": betlist_view(raw_g, g_results), "props": betlist_view(raw_p, p_results)},
         "model": {"backtest": _backtest_card(), "angles": _angles_card()},
         "defense": _defense(hist, today),

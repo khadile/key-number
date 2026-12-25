@@ -2958,8 +2958,27 @@ svg.chart .xh-d { stroke: var(--surface); stroke-width: 2; }
       <section class="sec"><header><h2>Record <em>${esc(N.meta.label)} season</em></h2><a class="more" href="#nba-record">Full record →</a></header>
         ${nStrip(R)}${leansNote(R)}${nKelly(R.kelly, "picks")}</section>
       <section class="sec"><header><h2>Today's best</h2></header>${nBest(potd, N.parlays, "picks")}</section>
+      ${nQuarters(false)}
       <section class="sec"><h3 class="day">${N.games.length ? esc(N.meta.day_label) : "No games today"}</h3><div class="cards n">${N.games.map(nCard).join("")}</div></section>
       <p class="fine">Model output, not betting advice. Lines from ${esc(N.meta.books.join(", "))}, with Pinnacle as the market. Updated ${esc(new Date(N.meta.generated).toLocaleString())}.</p>`;
+  }
+
+  // ---------- quarters and halves against Pinnacle: a 0.25u probe with its own ledger (nba/quarters.py)
+  function nQuarters(full) {
+    const Q = N.quarters;
+    if (!Q || !Q.record) return "";
+    const BK = { draftkings: "DraftKings", fanduel: "FanDuel" };
+    const usa = (d) => (d >= 2 ? Math.round(100 * (d - 1)) : -Math.round(100 / (d - 1)));
+    const line = (R) => (R && R.n ? `${R.w}-${R.l}, <span class="${cls(R.units)}">${units(R.units)}</span> on ${num(R.staked, 2)}u (ROI ${pct(R.roi, 1)})${R.ev_close != null ? `, worth ${evPct(R.ev_close)} at Pinnacle's close` : ""}` : "none graded yet");
+    const table = (rows) => `<div class="scroll"><table class="t"><thead><tr><th>Probe</th><th>Book</th><th class="num">Price</th><th class="num">Win</th><th class="num">EV</th><th class="num">Stake</th><th>Result</th>${full ? `<th class="num">${term("evclose", "EV at the close")}</th>` : ""}</tr></thead><tbody>${rows.map((r) => `<tr>
+      <td><b>${esc(r.label)}</b><div class="note">${esc(nnick(r.away))} at ${esc(nnick(r.home))} · ${esc(dayShort(r.day))}${r.main ? "" : " · alternate line"}</div></td><td>${esc(BK[r.book] || r.book)}</td><td class="num">${am(usa(r.dec))}</td>
+      <td class="num">${pct(r.p_win, 1)}</td><td class="num">${evPct(r.ev)}</td><td class="num">${num(r.risk, 2)}u</td><td>${resN(r.result) || '<span class="note">pending</span>'}</td>${full ? `<td class="num">${r.ev_close == null ? "–" : evPct(r.ev_close)}</td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+    const wait = Q.checked ? "Nothing cleared the bar in the games checked so far today." : "They lock with each game's props: 5:30pm ET, or 10:30am for games before 6:30pm.";
+    return `<section class="sec"><header><h2>Quarters and halves <em>a 0.25u probe</em></h2></header>
+      <p class="note">DraftKings and FanDuel copy the full-game line closely and look after the quarters less. At each game's last update every first-quarter, second-quarter and first-half price is held against Pinnacle's on the same number, and the best one worth ${pct(Q.ev_min)}+ is taken, one a game at most. Prices move, so check that the number is still there. It is staked small and kept out of the picks record, and it stops itself if the bets quit beating Pinnacle's close.</p>
+      ${Q.paused ? '<p class="note"><b>Paused:</b> the bets stopped beating Pinnacle\'s close.</p>' : Q.today.length ? table(Q.today) : `<p class="note">${wait}</p>`}
+      <p class="note">Live${Q.since ? ` since ${esc(dayShort(Q.since))}` : ""}: ${line(Q.record)}.${Q.replay ? ` Replayed on Oct 20 to Dec 24 with the same rule: ${line(Q.replay)}. It was the one market of about a dozen tested that passed, so expect less than the replay: 2 to 3% a bet is what the close supports.` : ""}</p>
+      ${full && Q.past.length ? table(Q.past) : ""}</section>`;
   }
 
   // ---------- records
@@ -3101,6 +3120,7 @@ svg.chart .xh-d { stroke: var(--surface); stroke-width: 2; }
         ["Picks of the day", (r) => r.potd], ["+EV picks", (r) => !isPar(r) && r.ev > 0], ["Leans", (r) => r.risk === 0], ["Parlays", isPar]], "day")}${blCells(N.betlist && N.betlist.lines && { ...N.betlist.lines, half: "10 days" })}</section>
       <section class="sec"><header><h2>Units over time</h2></header><div class="box">${nUnitsChart(R, ["+EV picks", "pos"]) || '<p class="note">Builds up as picks are graded.</p>'}</div></section>
       <section class="sec"><header><h2>Picks by day</h2></header>${nDayBrowser(N.record.rows, "lines", NCATS)}</section>
+      ${nQuarters(true)}
       <section class="sec"><header><h2>Day by day <em>by month</em></h2></header>${nDayTable(R, [["ats", "ATS"], ["ou", "O/U"], ["ml", "Moneyline"]], ["+EV picks", "pos"], "lines")}</section>
       <section class="sec"><header><h2>Calibration</h2></header><p class="note">When a pick is given a 55% chance, it should win about 55% of the time.</p>${nCal(R)}</section>`;
   }

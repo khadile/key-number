@@ -59,6 +59,14 @@ def main() -> None:
             print("markets endpoint:", m.get("error") if isinstance(m, dict) else type(m).__name__)
         show("asked by name", propline.get(f"sports/basketball_nba/events/{e['id']}/odds", {"markets": ",".join(KEYS), "bookmakers": propline.BOOKS}))
         show("asked for all", propline.get(f"sports/basketball_nba/events/{e['id']}/odds", {"bookmakers": propline.BOOKS}))
+    from nba import quarters as Q     # the probe's own reading of the feed: how many lines meet Pinnacle's, and how many clear the bar
+    for e in ahead[:a.games]:
+        got = Q.fetch(e["id"])
+        P = Q.priced(got or [])
+        print(f"quarters: {len(got or [])} prices, books {dict(Counter((r['period'], r['market'], r['book']) for r in got or []))}")
+        print(f"  against Pinnacle on the same line {len(P)}: {dict(Counter((r['period'], r['market'], r['book']) for r in P))}")
+        print(f"  EV {Q.EV_MIN:.0%}+: {sum(Q.EV_MIN <= r['ev'] <= Q.EV_MAX for r in P)}, over {Q.EV_MAX:.0%}: {sum(r['ev'] > Q.EV_MAX for r in P)}, "
+              f"median EV {sorted(r['ev'] for r in P)[len(P) // 2] if P else 0:+.1%}")
     print(propline.server_usage())
 
 

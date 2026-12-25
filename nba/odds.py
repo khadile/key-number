@@ -32,7 +32,8 @@ from pipeline.oddspapi import CACHE, _get
 TOURNAMENT, SPORT = 132, 11
 ODDS = DATA / "nba" / "odds"
 HIST, PROPS, MILESTONES, NOVIG = ODDS / "history", ODDS / "props", ODDS / "milestones", ODDS / "novig"
-for _p in (HIST, PROPS, MILESTONES, NOVIG):
+PERIOD_DIR = ODDS / "periods"    # Pinnacle's quarter and half lines of finished games: the close of the quarters probe (nba/quarters.py)
+for _p in (HIST, PROPS, MILESTONES, NOVIG, PERIOD_DIR):
     _p.mkdir(parents=True, exist_ok=True)
 # Novig, the exchange (2026-11-12): on 157 games its midpoint told more about tracked props than FanDuel's or
 # DraftKings' price at the evening lock (nba/exchange_test.py), so it leads the props' level (nba/props.py REF_W).
@@ -60,6 +61,17 @@ def _markets(props: bool, milestones: bool = False) -> dict[int, tuple[str, floa
                 or not milestones and not props and not m["playerProp"] and m["marketType"] in ("moneyline", "spreads", "totals")):
             for o in m["outcomes"]:
                 out[o["outcomeId"]] = (m["marketType"], float(m["handicap"]), o["outcomeName"])
+    return out
+
+
+def _period_markets() -> dict[int, tuple[str, float, str]]:
+    """The two-way first-quarter, second-quarter and first-half markets, named "p1|spreads" and so on."""
+    out = {}
+    for m in json.loads(MARKETS.read_text(encoding="utf-8")):
+        if (m["period"] in ("p1", "p2", "p1+p2") and not m["playerProp"] and m["marketLength"] == 2
+                and m["marketType"] in ("moneyline", "spreads", "totals", "teamtotals-team1", "teamtotals-team2")):
+            for o in m["outcomes"]:
+                out[o["outcomeId"]] = (f"{m['period']}|{m['marketType']}", float(m["handicap"] or 0), o["outcomeName"])
     return out
 
 
@@ -102,7 +114,7 @@ def archive(only: list[int] | None = None, past_hours: int = 40, ahead_hours: in
         idx = idx.filter(pl.col("game_id").is_in(only))
     else:
         idx = idx.filter((pl.col("start") <= now + timedelta(hours=ahead_hours)) & (pl.col("start") >= now - timedelta(hours=past_hours)))
-    mmap, pmap, lmap = _markets(False), _markets(True), _markets(True, milestones=True)
+    mmap, pmap, lmap, qmap = _markets(False), _markets(True), _markets(True, milestones=True), _period_markets()
     n = {"saved": 0, "skipped": 0, "missing": 0, "upcoming": 0}
     for r in idx.iter_rows(named=True):
         fid, ended = r["fixture_id"], r["start"] + timedelta(hours=4)
@@ -123,6 +135,8 @@ def archive(only: list[int] | None = None, past_hours: int = 40, ahead_hours: in
             continue
         if rows := _rows(fid, h, mmap):
             _write(hp, pl.DataFrame(rows).with_columns(pl.col("ts").str.to_datetime(time_zone="UTC")))
+        if rows := _rows(fid, {"bookmakers": {b: v for b, v in h.get("bookmakers", {}).items() if b == "pinnacle"}}, qmap):
+            _write(PERIOD_DIR / f"{fid}.parquet", pl.DataFrame(rows).with_columns(pl.col("ts").str.to_datetime(time_zone="UTC")))
         if prow := _prop_rows(fid, h, pmap):
             _write(pp, pl.DataFrame(prow, schema=PROP_SCHEMA, orient="row").with_columns(pl.col("ts").str.to_datetime(time_zone="UTC")))
         if lrow := _prop_rows(fid, h, lmap):

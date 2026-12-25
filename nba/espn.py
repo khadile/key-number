@@ -106,6 +106,14 @@ def box(game_id: int) -> dict | None:
             "home_score": int(side["home"]["score"]), "away_score": int(side["away"]["score"]), "players": players}
 
 
+def quarters(game_id: int) -> dict[str, list[int]]:
+    """A finished game's points by period: {"home": [q1, q2, q3, q4, ot...], "away": [...]}."""
+    c = _get(f"summary?event={game_id}")["header"]["competitions"][0]
+    if not c["status"]["type"].get("completed"):
+        raise ValueError("not final")
+    return {x["homeAway"]: [int(float(q.get("value", q.get("displayValue")))) for q in x.get("linescores") or []] for x in c["competitors"]}
+
+
 def injuries() -> pl.DataFrame:
     """The league injury report: athlete_id, team, status (Out, Doubtful, Questionable, Day-To-Day, ...), detail."""
     d = _get("injuries")
