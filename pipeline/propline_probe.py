@@ -65,6 +65,9 @@ def main() -> None:
         P = Q.priced(got or [])
         print(f"quarters: {len(got or [])} prices, books {dict(Counter((r['period'], r['market'], r['book']) for r in got or []))}")
         print(f"  against Pinnacle on the same line {len(P)}: {dict(Counter((r['period'], r['market'], r['book']) for r in P))}")
+        ages = {b: sorted((now - datetime.fromisoformat(r["seen"].replace("Z", "+00:00"))).total_seconds() / 60 for r in got or [] if r["book"] == b and r["seen"])
+                for b in ("pinnacle", "draftkings", "fanduel")}
+        print("  minutes since each book's quote was refreshed (median, oldest):", {b: (round(v[len(v) // 2], 1), round(v[-1], 1)) for b, v in ages.items() if v})
         print(f"  EV {Q.EV_MIN:.0%}+: {sum(Q.EV_MIN <= r['ev'] <= Q.EV_MAX for r in P)}, over {Q.EV_MAX:.0%}: {sum(r['ev'] > Q.EV_MAX for r in P)}, "
               f"median EV {sorted(r['ev'] for r in P)[len(P) // 2] if P else 0:+.1%}")
     print(propline.server_usage())
