@@ -10,6 +10,8 @@ name: research
 #   ncaab-top25      python -m ncaab.top25                (unranked teams against the Top 25, at the closing spread)
 #   exchange-test    python -m nba.exchange_test        (exchange prop prices against FanDuel's, on results)
 #   oddspapi-diag    python -m pipeline.oddspapi_diag  (5 free calls: why upcoming games come back empty)
+#   market-scan      python -m pipeline.market_scan     (every market of five leagues at Pinnacle, DraftKings and FanDuel;
+#                    inputs leagues, until, study: fetch and results first, then pipeline.market_scan_study when asked)
 #   nfl-dry-run      python -m board.build --dry-run --relock-study  (the whole NFL build, nothing written:
 #                    a test of new rules on real data, plus the held-pick replay)
 
@@ -28,6 +30,15 @@ on:
           - exchange-test
           - ncaab-top25
           - ncaab-explore
+          - market-scan
+      leagues:
+        description: "market-scan: leagues to fetch (comma-separated; none = no fetching)"
+        type: string
+        default: "ncaab,nhl,ncaaf,nba,nfl"
+      study:
+        description: "market-scan: studies to run on what is in hand (comma-separated; empty = none)"
+        type: string
+        default: ""
       games:
         description: "exchange-test: how many recent games"
         type: string
@@ -51,7 +62,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
 
@@ -209,6 +220,39 @@ jobs:
           git add reports/ncaab_*.json
           git commit -m "College Top 25 study $(TZ=America/New_York date +%Y-%m-%d)" || echo "nothing to commit"
           for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 15; done
+
+      - name: Restore the market scan
+        if: inputs.job == 'market-scan'
+        uses: actions/cache/restore@v4
+        with:
+          path: data/mscan
+          key: mscan-${{ github.run_id }}
+          restore-keys: mscan-
+
+      - name: Fetch markets and results
+        if: inputs.job == 'market-scan' && inputs.leagues != 'none'
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+          PYTHONIOENCODING: utf-8
+          PYTHONUNBUFFERED: "1"
+          LEAGUES: ${{ inputs.leagues }}
+          UNTIL: ${{ inputs.until }}
+        run: timeout 330m python -m pipeline.market_scan --results --fetch --leagues "$LEAGUES" ${UNTIL:+--until "$UNTIL"} || test $? -eq 124
+
+      - name: Save the market scan
+        if: always() && inputs.job == 'market-scan' && inputs.leagues != 'none'
+        uses: actions/cache/save@v4
+        with:
+          path: data/mscan
+          key: mscan-${{ github.run_id }}
+
+      - name: Market scan studies
+        if: inputs.job == 'market-scan' && inputs.study != ''
+        env:
+          PYTHONIOENCODING: utf-8
+          PYTHONUNBUFFERED: "1"
+          STUDY: ${{ inputs.study }}
+        run: python -m pipeline.market_scan_study --study "$STUDY"
 
       - name: OddsPapi diagnostic
         if: inputs.job == 'oddspapi-diag'
