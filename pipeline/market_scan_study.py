@@ -284,13 +284,13 @@ def _fit(X, y, g):
 
 def who(lg: str, S: pl.DataFrame) -> None:
     print(f"\n===== {lg}: whose price tells more about the result (log loss on the same lines; joint fit, clustered by game)")
-    T = S.filter((pl.col("idx") == 0) & pl.col("won").is_not_null())
+    T = S.filter(pl.col("idx") == 0)
     for h in (12.0, 3.0, 0.25):
         for b in SHOP:
             for (mt, full), x in sorted(T.filter((pl.col("h") == h) & pl.col(f"{b}_p").is_not_null()).with_columns(full=pl.col("period") == "result")
                                         .group_by("mtype", "full"), key=lambda z: (z[0][0], -z[0][1])):
                 # one line a game and period: Pinnacle's closest to even
-                x = x.with_columns(d=(pl.col("pin") - 0.5).abs()).sort("d").unique(["fixture_id", "period", "player"], keep="first")
+                x = x.with_columns(d=(pl.col("pin") - 0.5).abs()).sort("d").unique(["fixture_id", "period", "player"], keep="first").filter(pl.col("won").is_not_null())
                 if x.height < 120:
                     continue
                 y, pp, pb, g = (x[c].to_numpy() for c in ("won", "pin", f"{b}_p", "fixture_id"))
@@ -304,12 +304,14 @@ def side(lg: str, S: pl.DataFrame) -> None:
     """Every market's main line, each side: what Pinnacle said, how often it won, and what the better US price returned,
     in the two halves of the season. A standing lean in a price shows here, whatever the close thinks of it."""
     print(f"\n===== {lg}: each side of the main line at the better DraftKings/FanDuel price")
-    T = S.filter(pl.col("won").is_not_null() & ~pl.col("prop"))
+    T = S.filter(~pl.col("prop"))
     mid = T["start"].median()
     for h in (12.0, 1.0):
         x = T.filter(pl.col("h") == h)
         m = x.filter(pl.col("idx") == 0).with_columns(d=(pl.col("pin") - 0.5).abs()).sort("d").unique(["fixture_id", "mtype", "period"], keep="first").select("fixture_id", "mid")
         x = x.join(m, on=["fixture_id", "mid"]).with_columns(dec=pl.max_horizontal("draftkings_dec", "fanduel_dec")).filter(pl.col("dec").is_not_null())
+        x = x.filter(pl.col("won").is_not_null())    # pushes go only after the main line is picked: dropped first, a 2-goal period
+        # with a main line of 2 was read at 1.5 instead, and every such over won
         x = x.with_columns(u=pl.when(pl.col("won") == 1).then(pl.col("dec") - 1).otherwise(-1.0), late=pl.col("start") > mid,
                            own=pl.when(pl.col("mtype") == "spreads").then(pl.when(pl.col("idx") == 0).then(pl.col("line")).otherwise(-pl.col("line"))).otherwise(None))
         def show(nm, z):
@@ -332,6 +334,23 @@ def side(lg: str, S: pl.DataFrame) -> None:
                 q1, q2 = z["line"].quantile(1 / 3), z["line"].quantile(2 / 3)
                 show(f"  {nm}, line to {q1:g}", z.filter(pl.col("line") <= q1))
                 show(f"  {nm}, line above {q2:g}", z.filter(pl.col("line") > q2))
+
+
+def cells(lg: str, S: pl.DataFrame) -> None:
+    """The line-shopping bets (2%+ against Pinnacle) by market, period, book and side: the result in each half of the season,
+    and the same bet at Pinnacle's price an hour before the start (it pulls many period markets before its close)."""
+    print(f"\n===== {lg}: line shopping at 2%+, by market, period, book and side")
+    B = bets(S).filter((pl.col("dec") < 6) & ~pl.col("prop"))
+    hour = S.filter(pl.col("h") == 1.0).select("fixture_id", "oid", pl.col("pin").alias("pin_1h"))
+    mid = B["start"].median()
+    B = one_each(B.filter(pl.col("ev") > 0.02)).join(hour, on=["fixture_id", "oid"], how="left").with_columns(ev1=pl.col("pin_1h") * pl.col("dec") - 1, late=pl.col("start") > mid)
+    for h in (12.0, 6.0, 3.0, 1.0):
+        for (mt, pr, b, i), z in sorted(B.filter(pl.col("h") == h).group_by("mtype", "period", "book", "idx"), key=lambda q: q[0]):
+            if z.height >= 12:
+                nm = ({0: "home", 1: "away"} if mt in ("spreads", "moneyline") else {0: "over", 1: "under"})[i]
+                r = lambda q: f"{100 * (q['u'].mean() or 0):+.0f} ({q['u'].drop_nulls().len()})"
+                k = z["ev1"].drop_nulls()
+                print(f"  {h:3.0f}h {mt:17s} {pr:14s} {b[:2]} {nm:5s} {line(z)} | at 1h {100 * (k.mean() or 0):+.1f} on {k.len()} | early {r(z.filter(~pl.col('late')))} late {r(z.filter(pl.col('late')))}")
 
 
 def props(lg: str, S: pl.DataFrame) -> None:
@@ -419,6 +438,8 @@ def main() -> None:
             label(lg, S)
         if "side" in todo:
             side(lg, S)
+        if "cells" in todo:
+            cells(lg, S)
         if "props" in todo:
             props(lg, S)
         if "move" in todo:
