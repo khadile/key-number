@@ -416,6 +416,22 @@ def lock(lg: str) -> None:
                 print(f"  who is right, {mt or 'all'} {b[:2]}: n {len(y)}  intercept {w[0]:+.3f} ±{se[0]:.3f}  weight on the book's disagreement {w[2]:+.2f} ±{se[2]:.2f}")
 
 
+def points(lg: str, S: pl.DataFrame) -> None:
+    """How many points results land from Pinnacle's main number, an hour before: finer than wins and losses. By month."""
+    print(f"\n===== {lg}: result minus Pinnacle's number, in points (home margin, total, team totals), and by month")
+    G = {r["fixture_id"]: r for r in games(lg).iter_rows(named=True)}
+    x = S.filter((pl.col("h") == 1.0) & (pl.col("idx") == 0) & ~pl.col("prop") & (pl.col("mtype") != "moneyline"))
+    x = x.with_columns(d=(pl.col("pin") - .5).abs()).sort("d").unique(["fixture_id", "mtype", "period"], keep="first")
+    sc = [_score(lg, p, G[f]) for f, p in x.select("fixture_id", "period").iter_rows()]
+    val = [None if s is None else s[0] - s[1] + ln if mt == "spreads" else s[0] + s[1] - ln if mt == "totals" else s[0] - ln if mt.endswith("1") else s[1] - ln if mt.endswith("2") else None
+           for s, mt, ln in zip(sc, x["mtype"], x["line"])]
+    x = x.with_columns(miss=pl.Series(val, dtype=pl.Float64), mon=pl.col("start").dt.convert_time_zone("America/New_York").dt.strftime("%Y-%m")).filter(pl.col("miss").is_not_null())
+    f = lambda z: f"{z['miss'].mean():+.2f} ±{(z['miss'].std() or 0) / max(z.height, 1) ** .5:.2f} ({z.height})"
+    for (mt, pr), z in sorted(x.group_by("mtype", "period"), key=lambda q: q[0]):
+        if z.height >= 60:
+            print(f"  {mt:18s} {pr:8s} {f(z)}   " + "  ".join(f"{m} {f(q)}" for (m,), q in sorted(z.group_by(["mon"]), key=lambda q: q[0]) if q.height >= 15))
+
+
 def props(lg: str, S: pl.DataFrame) -> None:
     """Player props, graded: each side at the better US price; and each book's word on the same line."""
     P = S.filter(pl.col("prop"))
@@ -509,6 +525,8 @@ def main() -> None:
             cells(lg, S)
         if "props" in todo:
             props(lg, S)
+        if "points" in todo:
+            points(lg, S)
         if "move" in todo:
             move(lg, S)
 

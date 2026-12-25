@@ -12,6 +12,7 @@ name: research
 #   oddspapi-diag    python -m pipeline.oddspapi_diag  (5 free calls: why upcoming games come back empty)
 #   market-scan      python -m pipeline.market_scan     (every market of five leagues at Pinnacle, DraftKings and FanDuel;
 #                    inputs leagues, until, study: fetch and results first, then pipeline.market_scan_study when asked)
+#   propline-probe   python -m pipeline.propline_probe  (which quarter and half markets PropLine carries; names only)
 #   nfl-props-scan   python -m props.market_study       (every NFL prop market in the archive: over premium, line shopping)
 #   nfl-dry-run      python -m board.build --dry-run --relock-study  (the whole NFL build, nothing written:
 #                    a test of new rules on real data, plus the held-pick replay)
@@ -33,6 +34,7 @@ on:
           - ncaab-explore
           - market-scan
           - nfl-props-scan
+          - propline-probe
       leagues:
         description: "market-scan: leagues to fetch (comma-separated; none = no fetching)"
         type: string
@@ -281,6 +283,13 @@ jobs:
           ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
           PYTHONIOENCODING: utf-8
         run: python -m pipeline.oddspapi_diag
+
+      - name: PropLine probe
+        if: inputs.job == 'propline-probe'
+        env:
+          PROPLINE_KEY: ${{ secrets.PROPLINE_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: python -m pipeline.propline_probe
 
       - name: Exchange probe
         if: inputs.job == 'exchange-probe'
