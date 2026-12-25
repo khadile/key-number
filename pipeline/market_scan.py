@@ -226,6 +226,45 @@ def results(leagues: list[str]) -> None:
         print(f"{lg}: {new.height} results", flush=True)
 
 
+def box() -> None:
+    """Hockey's player names (one billable call, kept) and box scores for the games in hand, to grade its player props."""
+    from concurrent.futures import ThreadPoolExecutor
+    _cached("participants_s15.json", "participants", {"sportId": 15})
+    f = ROOT / "nhl_box.parquet"
+    old = pl.read_parquet(f) if f.exists() else None
+    done = set(old["espn_id"]) if old is not None else set()
+    todo = [e for e in pl.read_parquet(ROOT / "results_nhl.parquet")["espn_id"] if e not in done]
+
+    def one(eid: str) -> list[dict]:
+        url = f"https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event={eid}"
+        for _ in range(3):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=40) as r:
+                    b = json.loads(r.read())["boxscore"].get("players", [])
+                break
+            except Exception:   # noqa: BLE001
+                time.sleep(2)
+        else:
+            return []
+        out = []
+        for t in b:
+            for g in t.get("statistics", []):
+                for a in g.get("athletes", []):
+                    v = dict(zip(g.get("keys", []), a.get("stats") or []))
+                    if not v or str(v.get("timeOnIce", "0")) in ("0", "0:00", "--", ""):
+                        continue
+                    n = lambda k: float(v[k]) if str(v.get(k, "")).replace(".", "", 1).isdigit() else None
+                    out.append({"espn_id": eid, "name": a["athlete"].get("displayName"), "goals": n("goals"), "assists": n("assists"),
+                                "shots": n("shotsTotal"), "saves": n("saves"), "blocks": n("blockedShots")})
+        return out
+    with ThreadPoolExecutor(4) as ex:
+        rows = [r for x in ex.map(one, todo) for r in x]
+    new = pl.DataFrame(rows, schema={"espn_id": pl.String, "name": pl.String, **{k: pl.Float64 for k in ("goals", "assists", "shots", "saves", "blocks")}})
+    new = pl.concat([old, new]) if old is not None else new
+    new.write_parquet(f)
+    print(f"nhl box scores: {new['espn_id'].n_unique()} games, {new.height} player lines", flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--fetch", action="store_true")
@@ -238,6 +277,8 @@ def main() -> None:
     lgs = [x for x in a.leagues.split(",") if x]
     if a.results:
         results(lgs)
+    if a.results and "nhl" in lgs:
+        box()
     if a.fetch:
         stop = None
         if a.until:

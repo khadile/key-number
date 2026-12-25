@@ -48,10 +48,10 @@ def games(lg: str) -> pl.DataFrame:
         x = fx[fid]
         s = datetime.fromisoformat((x.get("trueStartTime") or x["startTime"]).replace("Z", "+00:00"))
         best = find(x["participant1Name"], x["participant2Name"], s)
-        row = {"fixture_id": fid, "start": s, "match": best[0], "hs": None, "as": None, "hp": None, "ap": None}
+        row = {"fixture_id": fid, "start": s, "match": best[0], "hs": None, "as": None, "hp": None, "ap": None, "espn_id": None}
         if best[0] >= 0.80:
             r, sw = best[1], best[2]
-            row |= {"hs": r["as"] if sw else r["hs"], "as": r["hs"] if sw else r["as"], "hp": r["ap"] if sw else r["hp"], "ap": r["hp"] if sw else r["ap"]}
+            row |= {"espn_id": best[1].get("espn_id"), "hs": r["as"] if sw else r["hs"], "as": r["hs"] if sw else r["as"], "hp": r["ap"] if sw else r["hp"], "ap": r["hp"] if sw else r["ap"]}
         out.append(row)
     return pl.DataFrame(out, infer_schema_length=None)
 
@@ -102,6 +102,39 @@ def _won(mtype: str, name: str, line: float, sc: tuple[float, float]) -> float |
 
 # --- prices ----------------------------------------------------------------------------------------------------
 
+STAT = {"goals": ("goals",), "assists": ("assists",), "points": ("goals", "assists"), "shotsongoal": ("shots",), "saves": ("saves",), "blockedshots": ("blocks",)}
+
+
+def boxes(lg: str) -> tuple[dict, dict]:
+    """{player id: names} and {game: {name: stat line}} for the league whose props the builds do not already grade."""
+    f, g = ROOT / "nhl_box.parquet", ROOT / "participants_s15.json"
+    if lg != "nhl" or not f.exists() or not g.exists():
+        return {}, {}
+    from pipeline.prop_players import _flip, norm
+    raw = json.loads(g.read_text(encoding="utf-8"))
+    raw = raw.get("participants", raw) if isinstance(raw, dict) else {}
+    who = {p["playerId"]: norm(_flip(p["playerName"])) for v in raw.values() if isinstance(v, dict) for p in v.get("players", []) if p.get("playerName")}
+    out: dict[str, dict] = {}
+    for r in pl.read_parquet(f).iter_rows(named=True):
+        out.setdefault(r["espn_id"], {})[norm(r["name"])] = r
+    print(f"{lg}: {len(who)} player names, box scores for {len(out)} games")
+    return who, out
+
+
+def _prop(mtype: str, name: str, ln: float, who: str | None, bx: dict) -> float | None:
+    ks = STAT.get(mtype.removeprefix("playertotals-"))
+    if not ks or not who or not bx:
+        return None
+    r = bx.get(who)
+    if r is None:    # Matt for Matthew: the only man in the game with that last name and first letter
+        c = [v for k, v in bx.items() if k.split(" ")[-1] == who.split(" ")[-1] and k[:1] == who[:1]]
+        r = c[0] if len(c) == 1 else None
+    if r is None or any(r[k] is None for k in ks):
+        return None
+    d = sum(r[k] for k in ks) - ln
+    return None if d == 0 else float((d > 0) == (name in ("Over", "over", "1")))
+
+
 def _moved(lg: str, pin: pl.DataFrame, last: pl.DataFrame) -> pl.DataFrame:
     """pin_close for lines Pinnacle no longer hangs at the close: its closing number moved to the line on a normal curve."""
     if lg not in SD:
@@ -132,6 +165,7 @@ def snapshot(lg: str) -> pl.DataFrame:
         for i, o in enumerate(sorted(m["outcomes"], key=lambda z: z["outcomeId"])):
             cat.append((o["outcomeId"], m["marketId"], m["marketType"], m["period"], float(m["handicap"] or 0), str(o["outcomeName"]), i, bool(m["playerProp"])))
     cat = pl.DataFrame(cat, schema=["oid", "mid", "mtype", "period", "line", "name", "idx", "prop"], orient="row").unique("oid")
+    who, bx = boxes(lg)
     remap = {}
     if lg == "nhl":     # OddsPapi files FanDuel's totals and team totals as regulation; they are priced with overtime (0.1 points
         full = {(mt, ln, i): o for o, mt, pr, ln, i in cat.select("oid", "mtype", "period", "line", "idx").iter_rows() if pr == "result"}   # from Pinnacle's, 4 off its regulation price)
@@ -168,7 +202,8 @@ def snapshot(lg: str) -> pl.DataFrame:
         pin = _moved(lg, pin, last)
         pin = pin.filter(pl.col("h") != LATE)
         sc = {p: _score(lg, p, g) for p in pin["period"].unique()}
-        won = [None if pr or sc[p] is None else _won(mt, nm, ln, sc[p]) for pr, p, mt, nm, ln in pin.select("prop", "period", "mtype", "name", "line").iter_rows()]
+        won = [(_prop(mt, nm, ln, who.get(pid), bx.get(g["espn_id"], {})) if p == "result" else None) if pr else None if sc[p] is None else _won(mt, nm, ln, sc[p])
+               for pr, p, mt, nm, ln, pid in pin.select("prop", "period", "mtype", "name", "line", "player").iter_rows()]
         out.append(pin.with_columns(pin_close=pl.col("pin_close").cast(pl.Float64), won=pl.Series(won, dtype=pl.Float64), fixture_id=pl.lit(g["fixture_id"]), start=pl.lit(g["start"])))
     return pl.concat(out, how="vertical_relaxed") if out else pl.DataFrame()
 
@@ -249,19 +284,19 @@ def _fit(X, y, g):
 
 def who(lg: str, S: pl.DataFrame) -> None:
     print(f"\n===== {lg}: whose price tells more about the result (log loss on the same lines; joint fit, clustered by game)")
-    T = S.filter((pl.col("idx") == 0) & pl.col("won").is_not_null() & ~pl.col("prop"))
+    T = S.filter((pl.col("idx") == 0) & pl.col("won").is_not_null())
     for h in (12.0, 3.0, 0.25):
         for b in SHOP:
             for (mt, full), x in sorted(T.filter((pl.col("h") == h) & pl.col(f"{b}_p").is_not_null()).with_columns(full=pl.col("period") == "result")
                                         .group_by("mtype", "full"), key=lambda z: (z[0][0], -z[0][1])):
                 # one line a game and period: Pinnacle's closest to even
-                x = x.with_columns(d=(pl.col("pin") - 0.5).abs()).sort("d").unique(["fixture_id", "period"], keep="first")
+                x = x.with_columns(d=(pl.col("pin") - 0.5).abs()).sort("d").unique(["fixture_id", "period", "player"], keep="first")
                 if x.height < 120:
                     continue
                 y, pp, pb, g = (x[c].to_numpy() for c in ("won", "pin", f"{b}_p", "fixture_id"))
                 ll = lambda p: float(-(y * np.log(np.clip(p, 1e-4, 1)) + (1 - y) * np.log(np.clip(1 - p, 1e-4, 1))).mean())
                 w, se = _fit(np.c_[np.ones(len(y)), _logit(pp), _logit(pb) - _logit(pp)], y, g)
-                print(f"  {h:5.2f}h {mt:18s} {'full game' if full else 'periods  '} {b[:2]}  n {x.height:4d}  logloss pin {ll(pp):.4f} {b[:2]} {ll(pb):.4f}"
+                print(f"  {h:5.2f}h {mt:24s} {'full game' if full else 'periods  '} {b[:2]}  n {x.height:4d}  logloss pin {ll(pp):.4f} {b[:2]} {ll(pb):.4f}"
                       f"  weight on {b[:2]}'s disagreement {w[2]:+.2f} ±{se[2]:.2f}  slope {w[1]:.2f}")
 
 
@@ -297,6 +332,25 @@ def side(lg: str, S: pl.DataFrame) -> None:
                 q1, q2 = z["line"].quantile(1 / 3), z["line"].quantile(2 / 3)
                 show(f"  {nm}, line to {q1:g}", z.filter(pl.col("line") <= q1))
                 show(f"  {nm}, line above {q2:g}", z.filter(pl.col("line") > q2))
+
+
+def props(lg: str, S: pl.DataFrame) -> None:
+    """Player props, graded: each side at the better US price; and each book's word on the same line."""
+    P = S.filter(pl.col("prop"))
+    print(f"\n===== {lg}: player props graded {P.filter(pl.col('won').is_not_null()).height} of {P.height} sides")
+    P = P.filter(pl.col("won").is_not_null())
+    if not P.height:
+        return
+    mid = P["start"].median()
+    P = P.with_columns(dec=pl.max_horizontal("draftkings_dec", "fanduel_dec"), late=pl.col("start") > mid)
+    P = P.with_columns(u=pl.when(pl.col("won") == 1).then(pl.col("dec") - 1).otherwise(-1.0))
+    for h in (6.0, 1.0):
+        for (mt, i), z in sorted(P.filter((pl.col("h") == h) & pl.col("dec").is_not_null()).group_by("mtype", "idx"), key=lambda q: q[0]):
+            for nm, q in ((" ", z), (" under 2.00", z.filter(pl.col("dec") < 2)), (" 2.00 and up", z.filter(pl.col("dec") >= 2))):
+                if q.height >= 60:
+                    g = q["fixture_id"].to_numpy()
+                    print(f"  {h:.0f}h {mt:26s} {('over', 'under')[i]:5s}{nm:13s} n {q.height:4d} said {100 * q['pin'].mean():.1f} won {100 * q['won'].mean():.1f} ±{100 * _clust(q['won'].to_numpy(), g):.1f}"
+                          f"  returned {100 * q['u'].mean():+.1f} ±{100 * _clust(q['u'].to_numpy(), g):.1f}%  early {100 * (q.filter(~pl.col('late'))['u'].mean() or 0):+.1f} late {100 * (q.filter(pl.col('late'))['u'].mean() or 0):+.1f}")
 
 
 def move(lg: str, S: pl.DataFrame) -> None:
@@ -365,6 +419,8 @@ def main() -> None:
             label(lg, S)
         if "side" in todo:
             side(lg, S)
+        if "props" in todo:
+            props(lg, S)
         if "move" in todo:
             move(lg, S)
 
