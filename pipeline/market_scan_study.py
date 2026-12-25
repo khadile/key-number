@@ -15,6 +15,7 @@ Tallies only, never a price (the log is public). Studies, comma-separated:
 import argparse
 import json
 from datetime import datetime, timedelta, timezone
+from statistics import NormalDist
 
 import numpy as np
 import polars as pl
@@ -23,6 +24,11 @@ from pipeline.market_scan import LEAGUES, ROOT, catalog, match
 
 HOURS = (24.0, 12.0, 6.0, 3.0, 1.0, 0.25)
 CLOSE = 0.02          # hours: the last price a minute before the start
+LATE = 0.1            # Pinnacle often pulls a college game a few minutes early: its price 6, else 15 minutes before, is the close then
+# How far results land from the number (one standard deviation, full game: spread, total, team total): moves Pinnacle's
+# closing number to a line it no longer hangs. Hockey and baseball scores are too lumpy for it.
+SD = {"ncaab": (11.0, 17.0, 10.5), "ncaaf": (15.5, 16.0, 11.0), "nba": (12.5, 19.0, 13.0), "nfl": (12.8, 13.3, 9.5)}
+FRAC = {"p1": .25, "p2": .25, "p3": .25, "p4": .25, "p1+p2": .5, "p3+p4": .5, "p3+p4+overtime": .5}
 SHOP = ("draftkings", "fanduel")
 MAIN = ("moneyline", "spreads", "totals", "teamtotals-team1", "teamtotals-team2", "1x2")
 
@@ -96,6 +102,27 @@ def _won(mtype: str, name: str, line: float, sc: tuple[float, float]) -> float |
 
 # --- prices ----------------------------------------------------------------------------------------------------
 
+def _moved(lg: str, pin: pl.DataFrame, last: pl.DataFrame) -> pl.DataFrame:
+    """pin_close for lines Pinnacle no longer hangs at the close: its closing number moved to the line on a normal curve."""
+    if lg not in SD:
+        return pin
+    m = (last.filter(~pl.col("prop") & (pl.col("idx") == 0) & (pl.col("mtype") != "moneyline")).with_columns(d=(pl.col("pin") - 0.5).abs()).sort("d")
+         .unique(["mtype", "period"], keep="first").select("mtype", "period", pl.col("line").alias("l0"), pl.col("pin").alias("p0")))
+    if not m.height:
+        return pin
+    ref = {(a, b): (c, d) for a, b, c, d in m.iter_rows()}
+    N, new = NormalDist(), []
+    for mt, pr, ln, i, c, prop in pin.select("mtype", "period", "line", "idx", "pin_close", "prop").iter_rows():
+        if c is None and not prop and (mt, pr) in ref:
+            l0, p0 = ref[mt, pr]
+            sd = SD[lg][0 if mt == "spreads" else 1 if mt == "totals" else 2] * (.5 if lg == "ncaab" and pr in ("p1", "p2") else FRAC.get(pr, 1.0)) ** .5
+            step = (ln - l0) if mt == "spreads" else (l0 - ln)      # more points for the home side, or a lower number for the over
+            q = N.cdf(N.inv_cdf(min(max(p0, .01), .99)) + step / sd)
+            c = q if i == 0 else 1 - q
+        new.append(c)
+    return pin.with_columns(pin_close=pl.Series(new, dtype=pl.Float64))
+
+
 def snapshot(lg: str) -> pl.DataFrame:
     """One row per game, hour, market and side: Pinnacle's no-vig chance now and at the close, each shop book's price and even split."""
     cat = []
@@ -105,14 +132,21 @@ def snapshot(lg: str) -> pl.DataFrame:
         for i, o in enumerate(sorted(m["outcomes"], key=lambda z: z["outcomeId"])):
             cat.append((o["outcomeId"], m["marketId"], m["marketType"], m["period"], float(m["handicap"] or 0), str(o["outcomeName"]), i, bool(m["playerProp"])))
     cat = pl.DataFrame(cat, schema=["oid", "mid", "mtype", "period", "line", "name", "idx", "prop"], orient="row").unique("oid")
+    remap = {}
+    if lg == "nhl":     # OddsPapi files FanDuel's totals and team totals as regulation; they are priced with overtime (0.1 points
+        full = {(mt, ln, i): o for o, mt, pr, ln, i in cat.select("oid", "mtype", "period", "line", "idx").iter_rows() if pr == "result"}   # from Pinnacle's, 4 off its regulation price)
+        remap = {o: full.get((mt, ln, i), -1) for o, mt, pr, ln, i in cat.select("oid", "mtype", "period", "line", "idx").iter_rows() if pr == "fulltime" and "totals" in mt}
     G = games(lg)
     out = []
     for g in G.iter_rows(named=True):
-        d = pl.read_parquet(ROOT / lg / f"{g['fixture_id']}.parquet").join(cat, on="oid").with_columns(
+        d = pl.read_parquet(ROOT / lg / f"{g['fixture_id']}.parquet")
+        if remap:
+            d = d.with_columns(oid=pl.when(pl.col("book") == "fanduel").then(pl.col("oid").replace(remap)).otherwise(pl.col("oid")))
+        d = d.join(cat, on="oid").with_columns(
             t=pl.col("ts").str.to_datetime("%Y-%m-%dT%H:%M:%S", time_zone="UTC"))
         if not d.height:
             continue
-        cuts = pl.DataFrame({"h": [*HOURS, CLOSE]}).with_columns(cut=pl.lit(g["start"]) - pl.duration(minutes=(pl.col("h") * 60).round().cast(pl.Int64)))
+        cuts = pl.DataFrame({"h": [*HOURS, LATE, CLOSE]}).with_columns(cut=pl.lit(g["start"]) - pl.duration(minutes=(pl.col("h") * 60).round().cast(pl.Int64)))
         s = (d.join(cuts, how="cross").filter(pl.col("t") <= pl.col("cut")).sort("t")
              .group_by("h", "book", "oid", "player").agg(pl.col("price").last(), pl.col("active").last(), pl.col("t").last(),
                                                          pl.col("mid", "mtype", "period", "line", "name", "idx", "prop").first(), pl.col("cut").first()))
@@ -127,11 +161,15 @@ def snapshot(lg: str) -> pl.DataFrame:
         for b in SHOP:
             pin = pin.join(s.filter(pl.col("book") == b).select("h", "oid", "player", pl.col("price").alias(f"{b}_dec"), pl.col("p").alias(f"{b}_p"),
                                                                 pl.col("age").alias(f"{b}_age")), on=["h", "oid", "player"], how="left")
-        close = pin.filter(pl.col("h") == CLOSE).select("oid", "player", pl.col("pin").alias("pin_close"))
-        pin = pin.join(close, on=["oid", "player"], how="left")
+        last = pin.filter(pl.col("h") <= 0.25).sort("h")
+        # one closing moment per market: a line pulled before it is not the close, the number that replaced it is
+        last = last.filter(pl.col("h") == pl.col("h").min().over("mtype", "period", "player"))
+        pin = pin.join(last.select("oid", "player", pl.col("pin").alias("pin_close")), on=["oid", "player"], how="left")
+        pin = _moved(lg, pin, last)
+        pin = pin.filter(pl.col("h") != LATE)
         sc = {p: _score(lg, p, g) for p in pin["period"].unique()}
         won = [None if pr or sc[p] is None else _won(mt, nm, ln, sc[p]) for pr, p, mt, nm, ln in pin.select("prop", "period", "mtype", "name", "line").iter_rows()]
-        out.append(pin.with_columns(won=pl.Series(won, dtype=pl.Float64), fixture_id=pl.lit(g["fixture_id"]), start=pl.lit(g["start"])))
+        out.append(pin.with_columns(pin_close=pl.col("pin_close").cast(pl.Float64), won=pl.Series(won, dtype=pl.Float64), fixture_id=pl.lit(g["fixture_id"]), start=pl.lit(g["start"])))
     return pl.concat(out, how="vertical_relaxed") if out else pl.DataFrame()
 
 
