@@ -1388,15 +1388,100 @@ and their closes before it prices anything.
 **Read at the next checkup:** the four week-16 games' locks; NBA lines k and staked picks; NFL moneylines 4%+; the
 big-win lead through January; anytime TD prices once a few weeks are archived.
 
+## 17. Fresh scan 2026-12-25 (user: "redo the entire search, I want you to start new")
+
+Nothing from section 16 was assumed; this season's data only. Tools: `props/market_study.py` (research.yml job
+`nfl-props-scan`; input study = empty, `leads`, `qb` or `walk`), `pipeline/market_scan.py` + `market_scan_study.py`
+(job `market-scan`), `nfl-dry-run` with study=`offline` (no OddsPapi or PropLine calls: safe beside a fetch).
+
+**Audit: clean.** 381 NFL and 839 NBA game picks re-graded from raw scores, 0 wrong. No NFL game of weeks 5-16 without
+a pick; NBA's missing nights are the known outages.
+
+**NFL props, every market (240 games, 16 types, at the lock and an hour before).**
+- Most overs and unders lose the vig. Learning an over shift for EVERY market x position group from earlier weeks only
+  (`--walk`) made nothing: one bet a player -3.8% to +0.9% at the lock, -3.2% to -1.5% an hour before. Do not build that.
+- The one group that paid out of sample: **quarterback runs, under** (carries +20%, rushing yards +16% walk-forward;
+  about 40 quarterbacks). Cause: quarterbacks run less (3.6 carries for 15.5 yards a start, 4.0 for 19.2 in 2024) and the
+  lines lagged; carries were back to 4.0 in weeks 13-16 and the unders went flat. It is the best of about 30 groups, so
+  partly luck.
+- **Probe** (`props/qb_runs.py`, ledger/nfl_qb_runs.jsonl + _results): 0.25u, the better under of carries or yards at
+  DK/FD per starting QB, at each game's props lock, at 2%+ after a shift learned from earlier weeks (prior sd 0.15 logit,
+  half-life 6 weeks). Replay weeks 4-15 with exactly this rule: 72-55, +2.4u on 31.75u (+7.6%). Off the props record. It
+  stops itself as the shift fades. The close carries the same bias, so EV at the close cannot judge it: read results and
+  the shift. PropLine's NFL call now also asks for `player_rush_attempts` (same call, no extra cost).
+- Passing yards overs hit 55-56% (+5% +- 5 at the best price, both halves of the season): watched, not bet; walk-forward
+  +3.7% +- 11 at the lock, -1.6% an hour before.
+- **A stake needs 4% EV** (`props/section.py STAKE_MIN`, from the 2026-12-26 lock). At Pinnacle's close: live picks from
+  week 7 at 2-4% -0.8% +- 0.8 (46) against +3.4% +- 0.7 at 4-7% on a better number (25); the archive's same-number bets
+  2-4% -0.5% +- 0.4 (151), 4%+ +2.1% +- 0.6 (45). 2-4% picks stay on the board at 0u, counted at 1u.
+
+**NFL lines.** EV at the lock is the only pick feature that predicts the close (+0.38 per 1%, t 2.1) and the units. The 4%
+full-stake rule stands: at the close 0-2% -0.4, 2-4% -1.3, 4-7% +2.0, 7%+ +7.7.
+
+**NBA props: still benched, three more ideas rejected** (41,872 graded props).
+- A walk-forward model of the result on the price, the projection, form, minutes trend, teammates out, opponent, rest and
+  starting: log loss the same as the price (0.68875 vs 0.68878); its 2%+ bets about zero.
+- Bench players' unders +5% (overs -16%) only when you know after the fact who came off the bench; by the role known
+  before the tip the unders are +0.3% and gone since mid-November.
+- Persistence: a player's, opponent's or team's recent misses do not carry to the next night (slopes negative); betting
+  them lost 2-13%.
+
+**New markets: every line of the NHL (600 games) and NFL (224) at Pinnacle, DraftKings and FanDuel, 24 hours to a minute
+before the start** (`market_scan`; the free history endpoint). No edge worth a board:
+- Hockey, a phantom first: OddsPapi files FanDuel's totals and team totals as regulation, but they are priced with
+  overtime (0.1 points from Pinnacle's overtime price, 4 off its regulation one). Read as filed they looked like +5% on
+  200 games at the lock AND at the close. Check any new book's period labels (study `label`) before believing an edge.
+- Hockey lines, 2%+ against Pinnacle: held at the close, results about zero (3h +5% +- 13, 1h -8% +- 11, close -26% +-
+  10 at 2-5%). Player props lose on every side (-2% to -12%); where DraftKings and Pinnacle disagree on shots, assists or
+  points, DraftKings is right (weight about +1), as in NBA props.
+- Hockey road teams: +6% to +12% on the first 335 games, then on all 592 the moneyline is -2% to -3% +- 4 and the puck
+  line +5% to +7% +- 4. Faded on new games: not bet.
+- "Holds at the close" is worth nothing by itself where Pinnacle is not the sharp book: the gap is persistent, not right.
+- NFL halves, quarters and team totals, 2%+: +1.5% to +2.5% at the close, results -4% +- 9 at 3 hours. One cell stood out:
+  FanDuel first-half unders against Pinnacle's first-half total, 18-6 at 3 hours (+3.4% +- 0.9 at the close). It is the
+  best of about 16 cells while first-half spreads (6-15) and first-quarter moneylines (1-11) under the same rule lost;
+  18 of the 24 came in the first half of the season; and 3 hours before kickoff is no build of ours. Look at it again
+  in September.
+- A study bug to remember: `side` dropped pushes before it picked the main line, so a 2-goal period with a line of 2 was
+  read at 1.5 and every such over won (+42%). Pick the line first, drop pushes after.
+
+**College basketball (1,032 games at the three books): no edge.** 2-5% against Pinnacle at 3 hours -7.7% +- 6.4 (268), 5%+
+-25% +- 14: Pinnacle follows DraftKings and FanDuel there, it does not lead. First-half unders at the best price +0.6% +- 4.1.
+The paper leads: back the big win 284-237 and weakening (55-66 the last two weeks), fade the cover 359-315. Football was
+not tested (season nearly over).
+
+**NBA quarters and halves (452 games): the one that passed, now a 0.25u probe** (`nba/quarters.py`,
+ledger/nba_quarters.jsonl + _results; the NBA lines pages).
+- DraftKings/FanDuel against Pinnacle's no-vig on the same line, first quarter, second quarter and first half (moneyline,
+  spread, total, team totals), at each game's last build (study `lock`): the best at 2%+ a game 101-78, +13.7% +- 7.6,
+  +2.5% +- 0.4 at Pinnacle's close, 79% still +EV there. Quarters +8.8%, halves +22.6%; both books, every month
+  positive (Oct +1%, Nov +8%, Dec +28%). Pinnacle is the right judge here: where they disagree the result goes with
+  Pinnacle (weight on DraftKings' disagreement -0.13 +- 0.66, FanDuel's -0.45 +- 0.55), unlike NBA props and hockey.
+- Not proof: results are under 2 standard errors and it is the best of about a dozen market groups. The close supports 2 to
+  3% a bet. The same rule on full NBA games: 31-28, -2.8%, +0.1% at the close.
+- How it runs: with each game's props lock, three PropLine calls a game (its `period` parameter: q1, q2, h1; a market named
+  `totals_q1` is silently answered with the full game). Quotes were 1 minute old at all three books. Closes: Pinnacle's
+  period lines from the finished-game call `nba/odds.archive` already makes (data/nba/odds/periods/), 1 to 15 minutes
+  before the tip. Grades: ESPN's quarter scores. Off every record. It pauses itself at 40+ graded with the average EV
+  at the close at or below zero.
+- First-quarter unders: totals landed 1.07 +- 0.38 points under the line in October and November, 0.0 +- 0.7 in December.
+  A real edge that has closed: not bet.
+- `gh workflow run research.yml -f job=nba-dry-run`: the whole NBA build on live prices, today's games locking, nothing written.
+
+**Read at the next checkup:** NFL props at 4%+ against 2-4% (0u) from the 12-26 lock; the quarterback-runs probe's results
+and learned shift; the quarters probe at the close first, then results; college's big win through January; in September,
+FanDuel's NFL first-half unders.
+
 ## Layout
 
 ```
 pipeline/   ingest.py (download), clean.py (plays), lines.py (snapshots),
             oddspapi.py (budgeted client), odds_history.py (line + prop timelines),
             propline.py (budgeted live odds client), prop_players.py (id map),
-            sgo.py + sgo_tidy.py (SportsGameOdds archive, 2024-2026)
+            sgo.py + sgo_tidy.py (SportsGameOdds archive, 2024-2026), market_scan.py + market_scan_study.py
+            (every line of a league against Pinnacle; research.yml), propline_probe.py (what the feed carries)
 props/      data.py (game logs), model.py, backtest.py, lines.py, study.py, sgo_study.py,
-            pricing.py, ledger.py, section.py (the board's props tab)
+            pricing.py, ledger.py, section.py (the board's props tab), qb_runs.py (0.25u probe), market_study.py
 live/       espn.py, feeds.py, model.py, decide.py, engine.py (+ page.html),
             ledger.py, notify.py (ntfy), replay.py, replay_games.py, board.py
 model/      ratings.py, qb.py, features.py, project.py, probs.py, blend.py
@@ -1405,9 +1490,9 @@ board/      build.py, market.py (pricing), ledger.py, defense.py, detail.py,
 ncaab/      build.py (the college tracker), explore.py + top25.py (research.yml studies)
 nba/        data.py (hoopR), espn.py, odds.py (OddsPapi), model.py (team ratings) + strength.py
             (the game model: players available, weights), backtest.py, lines.py, props.py, ledger.py,
-            build.py, slot.py; players.py (the old APM lineup adjustment, unused since 2026-11-12)
+            build.py, slot.py, quarters.py (0.25u probe); players.py (the old APM lineup adjustment, unused since 2026-11-12)
 backtest/   run.py, clv.py, parlays.py, trends.py, speeds.py -> reports/
-ledger/     picks.jsonl (append-only)
+ledger/     picks.jsonl (append-only); probes: nfl_qb_runs*.jsonl, nba_quarters*.jsonl
 board/      JSON -> HTML
 data/       raw/ clean/ lines/ snapshots/   (gitignored)
 ```
