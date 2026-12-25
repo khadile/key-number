@@ -14,15 +14,12 @@ Tallies only, never a price (the log is public). Studies, comma-separated:
 """
 import argparse
 import json
-import re
-import unicodedata
 from datetime import datetime, timedelta, timezone
-from difflib import SequenceMatcher
 
 import numpy as np
 import polars as pl
 
-from pipeline.market_scan import LEAGUES, ROOT, catalog
+from pipeline.market_scan import LEAGUES, ROOT, catalog, match
 
 HOURS = (24.0, 12.0, 6.0, 3.0, 1.0, 0.25)
 CLOSE = 0.02          # hours: the last price a minute before the start
@@ -32,20 +29,6 @@ MAIN = ("moneyline", "spreads", "totals", "teamtotals-team1", "teamtotals-team2"
 
 # --- games and scores ------------------------------------------------------------------------------------------
 
-def _norm(s: str) -> str:
-    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
-    s = re.sub(r"[^a-z0-9 ]", " ", s.replace("&", " and ").replace("'", ""))
-    s = re.sub(r"\bst\b", "state", s)
-    s = re.sub(r"\bla\b", "los angeles", s)
-    return " ".join(s.split())
-
-
-def _sim(a: str, b: str) -> float:
-    a, b = _norm(a), _norm(b)
-    ta, tb = set(a.split()), set(b.split())
-    return max(SequenceMatcher(None, a, b).ratio(), len(ta & tb) / max(1, min(len(ta), len(tb))) * 0.97 if len(ta & tb) >= 2 else 0)
-
-
 def games(lg: str) -> pl.DataFrame:
     """fixture_id -> start and the final score by period, matched on names within 30 hours."""
     fx: dict[str, dict] = {}
@@ -53,21 +36,12 @@ def games(lg: str) -> pl.DataFrame:
         for x in json.loads(f.read_text(encoding="utf-8")):
             fx[x["fixtureId"]] = x
     have = {p.stem for p in (ROOT / lg).glob("*.parquet")}
-    R = pl.read_parquet(ROOT / f"results_{lg}.parquet").with_columns(
-        t=pl.col("start").map_elements(lambda s: datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp(), return_dtype=pl.Float64))
-    res, times = R.to_dicts(), R["t"].to_numpy()
+    find = match(lg)
     out = []
     for fid in have & set(fx):
         x = fx[fid]
         s = datetime.fromisoformat((x.get("trueStartTime") or x["startTime"]).replace("Z", "+00:00"))
-        best = (0.0, None, False)
-        for i in np.flatnonzero(np.abs(times - s.timestamp()) < 30 * 3600):
-            r = res[i]
-            near = 0.05 if abs(times[i] - s.timestamp()) < 2 * 3600 else 0
-            a = (_sim(x["participant1Name"], r["home"]) + _sim(x["participant2Name"], r["away"])) / 2 + near
-            b = (_sim(x["participant1Name"], r["away"]) + _sim(x["participant2Name"], r["home"])) / 2 + near
-            if max(a, b) > best[0]:
-                best = (max(a, b), r, b > a)
+        best = find(x["participant1Name"], x["participant2Name"], s)
         row = {"fixture_id": fid, "start": s, "match": best[0], "hs": None, "as": None, "hp": None, "ap": None}
         if best[0] >= 0.80:
             r, sw = best[1], best[2]

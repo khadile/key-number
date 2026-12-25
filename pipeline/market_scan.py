@@ -14,11 +14,16 @@ Prices never leave the cache: the log prints counts only (a public repository's 
 import argparse
 import gc
 import json
+import re
 import time
+import unicodedata
 import urllib.request
 from collections import Counter
 from datetime import datetime, timedelta, timezone
+from difflib import SequenceMatcher
+from functools import lru_cache
 
+import numpy as np
 import polars as pl
 
 from config import DATA
@@ -99,6 +104,40 @@ def tidy(h: dict, start: datetime, keep: set[int]) -> pl.DataFrame:
     return pl.DataFrame(rows, schema=SCHEMA, orient="row").sort("book", "oid", "player", "ts")
 
 
+def _norm(s: str) -> str:
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[^a-z0-9 ]", " ", s.replace("&", " and ").replace("'", ""))
+    s = re.sub(r"\bst\b", "state", s)
+    s = re.sub(r"\bla\b", "los angeles", s)
+    return " ".join(s.split())
+
+
+@lru_cache(maxsize=None)
+def _sim(a: str, b: str) -> float:
+    a, b = _norm(a), _norm(b)
+    ta, tb = set(a.split()), set(b.split())
+    return max(SequenceMatcher(None, a, b).ratio(), len(ta & tb) / max(1, min(len(ta), len(tb))) * 0.97 if len(ta & tb) >= 2 else 0)
+
+
+def match(lg: str):
+    """(home name, away name, start) -> (score, ESPN's row, home and away swapped): the ESPN game nearest in name and time."""
+    R = pl.read_parquet(ROOT / f"results_{lg}.parquet").with_columns(
+        t=pl.col("start").map_elements(lambda s: datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp(), return_dtype=pl.Float64))
+    res, times = R.to_dicts(), R["t"].to_numpy()
+
+    def find(p1: str, p2: str, s: datetime) -> tuple[float, dict | None, bool]:
+        best = (0.0, None, False)
+        gap = np.abs(times - s.timestamp())
+        for i in np.flatnonzero(gap < 30 * 3600):
+            r, near = res[i], 0.05 if gap[i] < 2 * 3600 else 0.0
+            a = (_sim(p1, r["home"]) + _sim(p2, r["away"])) / 2 + near
+            b = (_sim(p1, r["away"]) + _sim(p2, r["home"])) / 2 + near
+            if max(a, b) > best[0]:
+                best = (max(a, b), r, b > a)
+        return best
+    return find
+
+
 def fetch(leagues: list[str], stop: datetime | None, cap: int) -> None:
     for lg in leagues:
         out = ROOT / lg
@@ -106,11 +145,12 @@ def fetch(leagues: list[str], stop: datetime | None, cap: int) -> None:
         # player props only where the builds do not already archive them
         keep = {o["outcomeId"] for m in catalog(LEAGUES[lg][1]) if not m["playerProp"] or lg == "nhl" for o in m["outcomes"]}
         now, todo = datetime.now(timezone.utc), []
+        find = match(lg) if lg in ("ncaab", "ncaaf") else None    # their lists carry lower divisions, which no book prices
         fx = fixtures(lg)
         print(f"{lg}: {len(fx)} fixtures; status {dict(Counter(f.get('statusId') for f in fx))}, hasOdds {dict(Counter(f.get('hasOdds') for f in fx))}")
         for f in fx:   # a finished game's hasOdds is false whether or not it had prices, so it is not a filter
             s = datetime.fromisoformat((f.get("trueStartTime") or f["startTime"]).replace("Z", "+00:00"))
-            if s < now - timedelta(hours=6) and f.get("statusId") not in (3, 4):
+            if s < now - timedelta(hours=6) and f.get("statusId") not in (3, 4) and (find is None or find(f["participant1Name"], f["participant2Name"], s)[0] >= 0.80):
                 todo.append((s, f["fixtureId"]))
         todo.sort(reverse=True)
         empty = ROOT / f"{lg}_empty.json"
