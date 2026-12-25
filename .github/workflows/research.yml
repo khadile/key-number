@@ -39,6 +39,10 @@ on:
         description: "market-scan: studies to run on what is in hand (comma-separated; empty = none)"
         type: string
         default: ""
+      cap:
+        description: "market-scan: most games a league this run"
+        type: string
+        default: "5000"
       games:
         description: "exchange-test: how many recent games"
         type: string
@@ -237,7 +241,8 @@ jobs:
           PYTHONUNBUFFERED: "1"
           LEAGUES: ${{ inputs.leagues }}
           UNTIL: ${{ inputs.until }}
-        run: timeout 330m python -m pipeline.market_scan --results --fetch --leagues "$LEAGUES" ${UNTIL:+--until "$UNTIL"} || test $? -eq 124
+          CAP: ${{ inputs.cap }}
+        run: timeout 330m python -m pipeline.market_scan --results --fetch --leagues "$LEAGUES" --cap "$CAP" ${UNTIL:+--until "$UNTIL"} || test $? -eq 124
 
       - name: Save the market scan
         if: always() && inputs.job == 'market-scan' && inputs.leagues != 'none'
