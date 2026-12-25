@@ -16,6 +16,7 @@ import gc
 import json
 import time
 import urllib.request
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 import polars as pl
@@ -105,9 +106,11 @@ def fetch(leagues: list[str], stop: datetime | None, cap: int) -> None:
         # player props only where the builds do not already archive them
         keep = {o["outcomeId"] for m in catalog(LEAGUES[lg][1]) if not m["playerProp"] or lg == "nhl" for o in m["outcomes"]}
         now, todo = datetime.now(timezone.utc), []
-        for f in fixtures(lg):
+        fx = fixtures(lg)
+        print(f"{lg}: {len(fx)} fixtures; status {dict(Counter(f.get('statusId') for f in fx))}, hasOdds {dict(Counter(f.get('hasOdds') for f in fx))}")
+        for f in fx:   # a finished game's hasOdds is false whether or not it had prices, so it is not a filter
             s = datetime.fromisoformat((f.get("trueStartTime") or f["startTime"]).replace("Z", "+00:00"))
-            if s < now - timedelta(hours=6) and f.get("statusId") == 2 and f.get("hasOdds", True):
+            if s < now - timedelta(hours=6) and f.get("statusId") not in (3, 4):
                 todo.append((s, f["fixtureId"]))
         todo.sort(reverse=True)
         empty = ROOT / f"{lg}_empty.json"
