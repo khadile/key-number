@@ -12,6 +12,7 @@ Tallies only, never a price (research.yml's log is public).
 
     python -m props.market_study
 """
+import sys
 from datetime import timedelta
 
 import numpy as np
@@ -70,6 +71,43 @@ def rep(u: np.ndarray, g: np.ndarray) -> str:
     return f"{100 * u.mean():+6.1f} ±{100 * _clust(u, g):4.1f}"
 
 
+LEADS = (("rushattempts", "under"), ("rushyards", "under"), ("longestrushyards", "under"), ("passyards", "over"), ("receivingyards", "over"), ("longestpasscomp", "over"))
+
+
+def leads(AT: dict[str, pl.DataFrame], A: pl.DataFrame) -> None:
+    """The one-sided leads the main study turned up, cut a few ways fixed in advance: position, favorite or underdog,
+    size of the line, three-week blocks, book, and whether the price was already moving that way."""
+    import nflreadpy as nr
+    pos = nr.load_player_stats([SEASON]).select("game_id", pl.col("player_id").alias("gsis_id"), "position", "team").unique(["game_id", "gsis_id"])
+    g = pl.read_parquet(CLEAN / "games.parquet").filter(pl.col("season") == SEASON).select("game_id", "home_team", "spread_line", "total_line")
+    k = ["game_id", "mk", "gsis_id"]
+    C = AT["close"].filter(pl.col("book") == "pinnacle").select(*k, "handicap", pl.col("p").alias("pc"))
+    for name in ("the lock", "an hour before"):
+        L = AT[name].join(A, on=k, how="inner").join(pos, on=["game_id", "gsis_id"], how="left").join(g, on="game_id", how="left")
+        L = L.with_columns(fav=pl.when(pl.col("team") == pl.col("home_team")).then(pl.col("spread_line")).otherwise(-pl.col("spread_line")))
+        main = L.filter(pl.col("book").is_in(US)).sort((pl.col("p") - 0.5).abs()).unique([*k, "book"], keep="first")
+        print(f"\n######## leads at {name}")
+        for mk, side in LEADS:
+            x = main.filter(pl.col("mk") == mk)
+            b = x.sort(["handicap", side], descending=[side == "under", True]).unique(k, keep="first", maintain_order=True).filter(pl.col("y") != pl.col("handicap"))
+            b = b.with_columns(win=(pl.col("y") > pl.col("handicap")) == (side == "over"))
+            b = b.with_columns(u=pl.when(pl.col("win")).then(pl.col(side) - 1).otherwise(-1.0)).join(C, on=[*k, "handicap"], how="left")
+            b = b.with_columns(evc=(pl.col("pc") if side == "over" else 1 - pl.col("pc")) * pl.col(side) - 1)
+            t = b["handicap"].quantile(1 / 3), b["handicap"].quantile(2 / 3)
+            med = (b["handicap"] - b["y"]).to_numpy()
+            print(f"--- {mk} {side}: line minus actual, mean {med.mean():+.2f} median {np.median(med):+.1f}")
+            cuts = [("all", b), *[(f"pos {p}", b.filter(pl.col("position") == p)) for p in ("QB", "RB", "WR", "TE")],
+                    ("favored by 3+", b.filter(pl.col("fav") >= 3)), ("within 3", b.filter(pl.col("fav").abs() < 3)), ("underdog 3+", b.filter(pl.col("fav") <= -3)),
+                    (f"line to {t[0]:g}", b.filter(pl.col("handicap") <= t[0])), (f"line to {t[1]:g}", b.filter((pl.col("handicap") > t[0]) & (pl.col("handicap") <= t[1]))), ("line above", b.filter(pl.col("handicap") > t[1])),
+                    *[(f"weeks {a}-{a + 2}", b.filter(pl.col("week").is_between(a, a + 2))) for a in range(1, 17, 3)],
+                    *[(f"at {q}", b.filter(pl.col("book") == q)) for q in US],
+                    ("plus money", b.filter(pl.col(side) >= 2)), ("minus money", b.filter(pl.col(side) < 2))]
+            for nm, z in cuts:
+                if z.height >= 25:
+                    c = z.filter(pl.col("evc").is_not_null())
+                    print(f"  {nm:16s} n {z.height:4d}  won {100 * z['win'].mean():.1f}  result {rep(z['u'].to_numpy(), z['game_id'].to_numpy())}%  at the close {100 * c['evc'].mean() if c.height else float('nan'):+.1f}% ({c.height})")
+
+
 def main() -> None:
     if not (CLEAN / "games.parquet").exists():
         from pipeline.clean import build_games
@@ -101,6 +139,8 @@ def main() -> None:
     pinc = C.filter(pl.col("book") == "pinnacle").select("game_id", "mk", "gsis_id", "handicap", pl.col("p").alias("pc"))
     pinc_m = (C.filter(pl.col("book") == "pinnacle").sort((pl.col("p") - 0.5).abs()).unique(["game_id", "mk", "gsis_id"], keep="first")
               .select("game_id", "mk", "gsis_id", pl.col("handicap").alias("lc")))
+    if "--leads" in sys.argv:
+        return leads(AT, A)
     for name in ("the lock", "an hour before"):
         L = AT[name].join(A, on=["game_id", "mk", "gsis_id"], how="inner")
         k = ["game_id", "mk", "gsis_id"]
