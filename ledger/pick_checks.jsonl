@@ -283,3 +283,8 @@
 {"kind": "prop", "id": "2026_16_GB_CHI:00-0040735:rec_yds", "game_id": "2026_16_GB_CHI", "verdict": "good", "failed": [], "at": "2026-12-24T16:15:34.296705+00:00"}
 {"kind": "prop", "id": "2026_16_GB_CHI:00-0039919:rec_yds", "game_id": "2026_16_GB_CHI", "verdict": "good", "failed": [], "at": "2026-12-24T16:15:34.296705+00:00"}
 {"kind": "prop", "id": "2026_16_HOU_PHI:00-0038555:receptions", "game_id": "2026_16_HOU_PHI", "verdict": "ev", "failed": ["who"], "at": "2026-12-24T16:15:34.296705+00:00"}
+{"kind": "game", "id": "2026_16_CIN_IND:spread", "game_id": "2026_16_CIN_IND", "verdict": "good", "failed": [], "at": "2026-12-25T01:11:13.951746+00:00"}
+{"kind": "game", "id": "2026_16_CIN_IND:ml", "game_id": "2026_16_CIN_IND", "verdict": "good", "failed": [], "at": "2026-12-25T01:11:13.951746+00:00"}
+{"kind": "game", "id": "2026_16_WAS_MIN:ml", "game_id": "2026_16_WAS_MIN", "verdict": "good", "failed": [], "at": "2026-12-25T01:11:13.951746+00:00"}
+{"kind": "game", "id": "2026_16_CAR_PIT:spread", "game_id": "2026_16_CAR_PIT", "verdict": "good", "failed": [], "at": "2026-12-25T01:11:13.951746+00:00"}
+{"kind": "game", "id": "2026_16_CAR_PIT:ml", "game_id": "2026_16_CAR_PIT", "verdict": "good", "failed": [], "at": "2026-12-25T01:11:13.951746+00:00"}
