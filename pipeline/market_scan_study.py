@@ -227,6 +227,57 @@ def who(lg: str, S: pl.DataFrame) -> None:
                       f"  weight on {b[:2]}'s disagreement {w[2]:+.2f} ±{se[2]:.2f}  slope {w[1]:.2f}")
 
 
+def side(lg: str, S: pl.DataFrame) -> None:
+    """Every market's main line, each side: what Pinnacle said, how often it won, and what the better US price returned,
+    in the two halves of the season. A standing lean in a price shows here, whatever the close thinks of it."""
+    print(f"\n===== {lg}: each side of the main line at the better DraftKings/FanDuel price")
+    T = S.filter(pl.col("won").is_not_null() & ~pl.col("prop"))
+    mid = T["start"].median()
+    for h in (12.0, 1.0):
+        x = T.filter(pl.col("h") == h)
+        m = x.filter(pl.col("idx") == 0).with_columns(d=(pl.col("pin") - 0.5).abs()).sort("d").unique(["fixture_id", "mtype", "period"], keep="first").select("fixture_id", "mid")
+        x = x.join(m, on=["fixture_id", "mid"]).with_columns(dec=pl.max_horizontal("draftkings_dec", "fanduel_dec")).filter(pl.col("dec").is_not_null())
+        x = x.with_columns(u=pl.when(pl.col("won") == 1).then(pl.col("dec") - 1).otherwise(-1.0), late=pl.col("start") > mid,
+                           own=pl.when(pl.col("mtype") == "spreads").then(pl.when(pl.col("idx") == 0).then(pl.col("line")).otherwise(-pl.col("line"))).otherwise(None))
+        def show(nm, z):
+            if z.height >= 80:
+                g = z["fixture_id"].to_numpy()
+                r = lambda q: f"{100 * q['u'].mean():+.1f}" if q.height else "-"
+                gap = (z["won"] - z["pin"]).to_numpy()
+                print(f"  {h:4.0f}h {nm:44s} n {z.height:4d} said {100 * z['pin'].mean():.1f} won {100 * z['won'].mean():.1f} (gap {100 * gap.mean():+.1f} ±{100 * _clust(gap, g):.1f})  returned {r(z)} ±{100 * _clust(z['u'].to_numpy(), g):.1f}%"
+                      f"  early {r(z.filter(~pl.col('late')))} late {r(z.filter(pl.col('late')))}")
+        for (mt, pr, i), z in sorted(x.group_by("mtype", "period", "idx"), key=lambda q: q[0]):
+            nm = f"{mt} {pr} {({0: 'home', 1: 'away'} if mt in ('spreads', 'moneyline') else {0: 'over', 1: 'under'})[i]}"
+            show(nm, z)
+            if mt == "moneyline":
+                for a, b in ((0, .2), (.2, .35), (.35, .5), (.5, .65), (.65, .8), (.8, 1)):
+                    show(f"  {nm}, chance {a:.0%}-{b:.0%}", z.filter(pl.col("pin").is_between(a, b)))
+            if mt == "spreads":
+                for a, b in ((-60, -14.6), (-14.6, -7), (-7, -0.1), (0.1, 7), (7, 14.6), (14.6, 60)):
+                    show(f"  {nm}, spread {a:g} to {b:g}", z.filter(pl.col("own").is_between(a, b)))
+            if mt == "totals":
+                q1, q2 = z["line"].quantile(1 / 3), z["line"].quantile(2 / 3)
+                show(f"  {nm}, line to {q1:g}", z.filter(pl.col("line") <= q1))
+                show(f"  {nm}, line above {q2:g}", z.filter(pl.col("line") > q2))
+
+
+def move(lg: str, S: pl.DataFrame) -> None:
+    """Does Pinnacle's price on a line move toward the shop books' disagreement by the close, and does a move it already made carry on?"""
+    print(f"\n===== {lg}: does Pinnacle follow? its later move on its gap to each book; and on its own earlier move")
+    T = S.filter((pl.col("idx") == 0) & ~pl.col("prop") & pl.col("pin_close").is_not_null())
+    for h, h0 in ((12.0, 24.0), (6.0, 12.0), (3.0, 6.0), (1.0, 3.0)):
+        x = T.filter(pl.col("h") == h).join(T.filter(pl.col("h") == h0).select("fixture_id", "mid", pl.col("pin").alias("p0")), on=["fixture_id", "mid"], how="left")
+        for (mt, full), z in sorted(x.with_columns(full=pl.col("period") == "result").group_by("mtype", "full"), key=lambda q: (q[0][0], -q[0][1])):
+            for nm, e in (("DraftKings' gap", pl.col("draftkings_p") - pl.col("pin")), ("FanDuel's gap", pl.col("fanduel_p") - pl.col("pin")), ("its own move", pl.col("pin") - pl.col("p0"))):
+                q = z.with_columns(e=e, d=(pl.col("pin") - 0.5).abs()).filter(pl.col("e").is_not_null()).sort("d").unique(["fixture_id", "period"], keep="first")
+                a, m = q["e"].to_numpy(), (q["pin_close"] - q["pin"]).to_numpy()
+                if len(a) >= 120 and (a ** 2).sum() > 0:
+                    b = (a * m).sum() / (a ** 2).sum()
+                    _, inv = np.unique(q["fixture_id"].to_numpy(), return_inverse=True)
+                    se = np.sqrt((np.bincount(inv, a * (m - b * a)) ** 2).sum()) / (a ** 2).sum()
+                    print(f"  {h:3.0f}h {mt:18s} {'full game' if full else 'periods  '} {nm:16s} {b:+.2f} ±{se:.2f} (n {len(a)}, gap {100 * a.std():.1f} pts)")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--study", default="coverage,shop,who")
@@ -254,6 +305,10 @@ def main() -> None:
             shop(lg, bets(S))
         if "who" in todo:
             who(lg, S)
+        if "side" in todo:
+            side(lg, S)
+        if "move" in todo:
+            move(lg, S)
 
 
 if __name__ == "__main__":
