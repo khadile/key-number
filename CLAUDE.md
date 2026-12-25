@@ -1337,6 +1337,57 @@ superseded; NBA props judged at Pinnacle's raw close before 2026-11-11). First s
 Unproven, NFL props 39 No edge, NBA lines 46 Unproven, NBA props 42 Unproven. Use it as the rubric: a change is an
 improvement when the board's score rises on picks made after it. Never retune the anchors to lift a score.
 
+## 16. Scan 2026-12-25 (user: "an entire scan ... find new edges, find new calibrations")
+
+This season's data only. Scripts: session scratchpad `scan/` (not in the repo): `ext.py` pulls every tracked NBA prop
+from all 159 committed NBA builds (102,528 snapshots, 41,872 props graded on hoopR). Model rating at the start: NFL
+lines 57 Some edge, NFL props 43, NBA lines 32 (44 on Dec 11), NBA props 42, college 30.
+
+**NFL odds matching (fixed).** The OddsPapi fixture list (September) holds placeholder dates for games the NFL
+scheduled later: week 16's TB@ATL, CIN@IND, WAS@MIN and CAR@PIT sat on Dec 29 when they are played Dec 26-27, so the
++-1 day match in `pipeline/odds_history.fixture_index` left them unpriced: no lines, no picks at the Tuesday lock.
+Now teams match the nearest date within 7 days, the start is nflverse's kickoff (props/lines.py and PropLine's match
+use it), and `archive` waits for that kickoff. A current-season game with no fixture at all (the playoffs: the list
+ends 2027-01-10) gets a stand-in id `nflv_<game_id>` (`is_standin`), priced by PropLine, close = last snapshot before
+kickoff (NFL builds are mornings, so a playoff close is the last morning build's price). Any build locks a game with
+no picks yet, so the four week-16 games lock at the next build.
+
+**NBA props: benched since 2026-12-12 (`nba/build.py PROPS_BENCHED_FROM`, a note on the props page).** With SELF_W
+no prop reached 0% EV in 12 nights (best -0.9% a night). Re-tested on every tracked prop this season:
+- DraftKings/FanDuel against the other books' no-vig on the same line (pure line shopping), one bet a prop at 2%+:
+  evening 742 bets -0.5% +- 3.9, morning 336 +2.4% +- 5.8; no tier, side or market holds in both halves.
+- The model's own side at the best DK/FD price, by how far its mean sits from the line: -1% to -12% in every band,
+  worse since late November.
+- Novig's pregame price has been gone since 2026-11-20 (section 2c'), so the level is FanDuel/DraftKings.
+The pricing still runs and a pick comes back on its own if one clears the bar. Re-open only with a new reference
+(an exchange) or a new kind of information, tested at the close first.
+
+**NBA lines: no change.** Staked picks since Dec 12: 23, -4.4% +- 1.4 at the close (totals 14, -3.3%; moneylines 7,
+-3.7%); over the season 104 staked picks +0.4% +- 0.9. The rebuilt model's spread gap now predicts the move (k raw
++0.17 +- 0.07 since Dec 12, 59% toward, 97 games; -0.11 before Dec 1: the board's k is 0.06); its total gap does not
+(correlation 0.05, 230 games). Leans -3.5% to -4.5% at the close, as built.
+
+**NFL lines: the 4% rule holds (section 15).** +EV game picks at the close: 4%+ +2.8% (58; moneylines 4%+ +3.7% +-
+1.8 on 45, the strongest cell on the board), 2-4% +0.4% (31), under 2% -0.9% (70; spreads under 2% -2.2% +- 1.6).
+Picks of the Week +1.7% vs the other +EV picks -0.2%. Weeks 15-16 are 19 picks: too few to move anything.
+
+**NFL props: good-only holds.** Weeks 6 on: good 82 +0.6% at the close (week 15 on: 11, +1.7%), +EV-only 53 -1.2%
+(overs among them 24, -2.2%, 9-15). Receiving yards good picks +2.4% +- 0.8 (48), the best props cell.
+
+**College: back the big win has turned.** 82-94 (-11.3%) since Dec 12 after 199-146 (+10%) before; both-agree 26-25
+since Dec 12 (56-28 before); fade the cover alone still about even (-4% over the season). The short-lived pattern the
+user expects: paper only, no probe. Stop tracking it if it stays below even through conference play.
+
+**Anytime touchdowns: prices archived (research).** Each NFL build's PropLine call also asks for
+`player_anytime_td` (no extra calls) and keeps every DK/FD price in data/oddspapi/props/atd/ (cached with the props
+archive). A first touchdown model (team touchdowns 0.17 a point of implied score, shares from carries and targets,
+weighted to recent games) was calibrated on weeks 10-13 (said 21.5%, scored 21.5%) but its big disagreements with the
+books were backups whose roles the books knew; the books' margin on these is about 19%. Test it against these prices
+and their closes before it prices anything.
+
+**Read at the next checkup:** the four week-16 games' locks; NBA lines k and staked picks; NFL moneylines 4%+; the
+big-win lead through January; anytime TD prices once a few weeks are archived.
+
 ## Layout
 
 ```

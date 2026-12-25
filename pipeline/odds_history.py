@@ -159,13 +159,15 @@ def archive(groups: tuple[str, ...] = ("core",), horizon_days: int = 14,
     fx = json.loads((CACHE / "fixtures_t31.json").read_text(encoding="utf-8"))
     mmap, pmap = _market_map(), _prop_map()
     types = pl.read_parquet(DATA / "clean" / "games.parquet").select("game_id", "game_type")
-    reg = set(fixture_index().join(types, on="game_id").filter(pl.col("game_type") == "REG")["fixture_id"])
+    fidx = fixture_index()
+    reg = set(fidx.join(types, on="game_id").filter(pl.col("game_type") == "REG")["fixture_id"])
+    kick = dict(fidx.select("fixture_id", "start").iter_rows())   # nflverse's kickoff over a placeholder date
     now = datetime.now(timezone.utc)
     horizon = (now + timedelta(days=horizon_days)).isoformat()  # far-off games have no lines yet
     todo = [(f, g) for f in fx if season_start <= f["startTime"] <= horizon and f["statusId"] != 3
             for g in groups]
     if only:
-        keep = set(fixture_index().filter(pl.col("game_id").is_in(only))["fixture_id"])
+        keep = set(fidx.filter(pl.col("game_id").is_in(only))["fixture_id"])
         todo = [j for j in todo if j[0]["fixtureId"] in keep]
 
     def one(job) -> str:
@@ -173,7 +175,7 @@ def archive(groups: tuple[str, ...] = ("core",), horizon_days: int = 14,
         fid = f["fixtureId"]
         path = history_path(fid, group)
         ppath = prop_path(fid) if group == "core" and fid in reg else None
-        ended = datetime.fromisoformat(f["startTime"].replace("Z", "+00:00")) + timedelta(hours=6)
+        ended = datetime.fromisoformat(kick.get(fid, f["startTime"]).replace("Z", "+00:00")) + timedelta(hours=6)
 
         def complete(p) -> bool:   # written after the game ended: nothing more to fetch
             return p.exists() and datetime.fromtimestamp(p.stat().st_mtime, timezone.utc) > ended
@@ -208,13 +210,40 @@ def fixture_index() -> pl.DataFrame:
     f = pl.DataFrame([{"fixture_id": x["fixtureId"], "start": x["startTime"],
                        "home_team": TEAMS.get(x["participant1Name"]), "away_team": TEAMS.get(x["participant2Name"])}
                       for x in fx])
-    games = pl.read_parquet(DATA / "clean" / "games.parquet").select(
-        "game_id", "season", "week", "home_team", "away_team", "gameday")
+    g2 = pl.read_parquet(DATA / "clean" / "games.parquet")
+    games = g2.select("game_id", "season", "week", "home_team", "away_team", "gameday",
+                      *(["kickoff_utc"] if "kickoff_utc" in g2.columns else []))
     f = f.with_columns(gameday=pl.col("start").str.slice(0, 10))
-    # kickoff dates can differ by a day between UTC and Eastern; match on teams within +-1 day
-    j = f.join(games, on=["home_team", "away_team"], how="inner").filter(
-        (pl.col("gameday").str.to_date() - pl.col("gameday_right").str.to_date()).dt.total_days().abs() <= 1)
-    return j.select("fixture_id", "game_id", "season", "week", "home_team", "away_team", "start")
+    # Match on teams, the nearest date within a week. The list was fetched in September with placeholder dates for the
+    # games the NFL had not yet scheduled (week 16's Saturday games sat on Dec 29 when they were played Dec 26-27,
+    # so a +-1 day match left four games of 2026 week 16 unpriced). The same two teams never meet twice in a week.
+    j = (f.join(games, on=["home_team", "away_team"], how="inner")
+         .with_columns(gap=(pl.col("gameday").str.to_date() - pl.col("gameday_right").str.to_date()).dt.total_days().abs())
+         .filter(pl.col("gap") <= 7).sort("gap").unique("game_id", keep="first").unique("fixture_id", keep="first"))
+    if "kickoff_utc" in j.columns:   # nflverse's kickoff, the one the board uses, over the fixture's placeholder
+        j = j.with_columns(start=pl.coalesce(
+            pl.col("kickoff_utc").dt.convert_time_zone("UTC").dt.strftime("%Y-%m-%dT%H:%M:%S.000Z"), pl.col("start")))
+    j = j.select("fixture_id", "game_id", "season", "week", "home_team", "away_team", "start")
+    # The fixture list (one billable call, fetched before the season) ends with the regular season: a playoff game,
+    # or any current-season game it lacks, gets a stand-in id. PropLine prices it under that id
+    # (pipeline/propline_snap.py), OddsPapi is never asked for it, and its close is the last snapshot before
+    # kickoff. Same as the NBA's December games (nba/odds.py STANDIN, 2026-12-11).
+    if "kickoff_utc" in g2.columns:
+        cur = (g2.filter((pl.col("season") == pl.col("season").max()) & pl.col("kickoff_utc").is_not_null())
+               .join(j.select("game_id"), on="game_id", how="anti"))
+        if cur.height:
+            extra = cur.select((pl.lit(STANDIN) + pl.col("game_id")).alias("fixture_id"), "game_id", "season", "week",
+                               "home_team", "away_team",
+                               pl.col("kickoff_utc").dt.convert_time_zone("UTC").dt.strftime("%Y-%m-%dT%H:%M:%S.000Z").alias("start"))
+            j = pl.concat([j, extra.cast(j.schema)])
+    return j
+
+
+STANDIN = "nflv_"   # stand-in fixture ids: "nflv_" + the nflverse game_id
+
+
+def is_standin(fixture_id: str) -> bool:
+    return str(fixture_id).startswith(STANDIN)
 
 
 def summary() -> pl.DataFrame:

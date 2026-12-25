@@ -33,6 +33,42 @@ NBA_PROPS = {"player_points": "playertotals-points", "player_rebounds": "playert
 HIST_SCHEMA = {"fixture_id": pl.String, "book": pl.String, "market": pl.String, "handicap": pl.Float64,
                "outcome": pl.String, "ts": pl.Datetime("us", "UTC"), "price": pl.Float64, "active": pl.Boolean}
 PROPS_SCHEMA = {**PROP_SCHEMA, "ts": pl.Datetime("us", "UTC")}
+# Anytime touchdown prices (2026-12-25): research only, nothing prices from them yet. They ride on the same call (one
+# call carries every market asked for), so they cost no PropLine requests. One-sided "Yes" prices at DraftKings and
+# FanDuel (Pinnacle hangs none), every snapshot kept, in props/atd/ (a subfolder of the cached props archive: its
+# loaders glob props/*.parquet only), so a touchdown model can later be tested against the price and the close.
+ATD_MARKET = "player_anytime_td"
+ATD_SCHEMA = {"fixture_id": pl.String, "book": pl.String, "player": pl.String, "espn_id": pl.String, "name": pl.String,
+              "team": pl.String, "price": pl.Float64, "ts": pl.Datetime("us", "UTC")}
+
+
+def atd_rows(o: dict, fid: str, player_of, ts: datetime) -> list[dict]:
+    rows = []
+    for b in o.get("bookmakers", []):
+        if b.get("key") not in BOOKS:
+            continue
+        for m in b.get("markets", []):
+            if m.get("key") != ATD_MARKET:
+                continue
+            for x in m.get("outcomes", []):
+                if x.get("price") is None or not x.get("name"):
+                    continue
+                pid = str(x.get("player_id") or "")
+                rows.append({"fixture_id": fid, "book": b["key"], "player": player_of(x), "name": x["name"],
+                             "espn_id": pid.split(":", 1)[1] if pid.startswith("espn:") else None,
+                             "team": x.get("player_team"), "price": dec(float(x["price"])), "ts": ts})
+    return rows
+
+
+def save_atd(path, rows: list[dict]) -> int:
+    if not rows:
+        return 0
+    new = pl.DataFrame(rows, schema=ATD_SCHEMA)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        new = pl.concat([pl.read_parquet(path).cast(ATD_SCHEMA), new]).unique(["book", "name", "ts"], keep="last")
+    _write(path, new.sort("ts", "book", "name"))
+    return len(rows)
 
 
 def available() -> bool:
@@ -179,22 +215,26 @@ def snapshot_nfl(ts: datetime | None = None, horizon_days: int = 8) -> None:
     except SystemExit as e:
         print(f"propline: {e}")
         return
-    n = {"games": 0, "lines": 0, "props": 0, "missing": idx.height - len(found), "failed": 0}
+    n = {"games": 0, "lines": 0, "props": 0, "atd": 0, "missing": idx.height - len(found), "failed": 0}
     for fid, e in found.items():
         try:
-            o = _odds(propline.SPORT, e["id"], MARKETS)
+            o = _odds(propline.SPORT, e["id"], MARKETS + "," + ATD_MARKET)
         except SystemExit as err:   # the daily budget: stop, the rest keep their last prices
             print(f"propline: {err}")
             break
         if o is None:
             n["failed"] += 1
             continue
+        try:
+            n["atd"] += save_atd(PROPS / "atd" / f"{fid}.parquet", atd_rows(o, fid, player_of, stamp))
+        except Exception as err:   # noqa: BLE001  research data: never block the lines and props
+            print(f"propline: anytime TD not saved for {fid}: {type(err).__name__}")
         g, p = convert(o, fid, e["home_team"], e["away_team"], NFL_PROPS, player_of, stamp)
         n["lines"] += merge(HIST / f"{fid}.parquet", g, HIST_SCHEMA, ["book", "market", "handicap", "outcome"], GAME_MARKETS)
         n["props"] += merge(PROPS / f"{fid}.parquet", p, PROPS_SCHEMA,
                             ["book", "market", "handicap", "outcome", "player"], NFL_PROPS.values())
         n["games"] += 1
-    print(f"propline NFL: {n['games']} games refreshed ({n['lines']} line rows, {n['props']} prop rows), "
+    print(f"propline NFL: {n['games']} games refreshed ({n['lines']} line rows, {n['props']} prop rows, {n['atd']} anytime TD), "
           f"not listed {n['missing']}, failed {n['failed']}")
 
 

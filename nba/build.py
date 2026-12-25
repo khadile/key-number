@@ -55,6 +55,12 @@ PROPS_K = 0.05
 # NBA props picks before this day were priced against Pinnacle (nba/props.py REF_W): their EV at the close is not
 # comparable, so the props bet list judges only picks from this day on (it starts empty and earns its cells).
 PROPS_REF_FROM = "2026-11-11"
+# NBA props are benched from 2026-12-12 (scan 2026-12-25): with the pick's chance moved halfway to the bet book's own
+# price (SELF_W) no prop has reached 0% EV in 12 nights (best -0.9%), and nothing else tested this season beats the
+# price: DraftKings/FanDuel against the other books' no-vig on the same line at 2%+, evening 742 bets -0.5% +- 3.9,
+# morning 336 +2.4% +- 5.8; the model's own side at the best price -1% to -12% in every band (41,872 graded props).
+# The pricing still runs (cards, leans, the over shift), and a pick comes back on its own if a price clears the bar.
+PROPS_BENCHED_FROM = "2026-12-12"
 POTD_N = 5
 # the bet list (model/betlist.py, user 2026-10-26): what lately has been worth staking; ten-day half-life
 LINES_BOARD, PROPS_BOARD = BL.Board(half_life=10, cap=4), BL.Board(half_life=10, cap=6)
@@ -987,6 +993,7 @@ def main() -> None:
                  "books": [BOOK_NAMES[b] for b in SHOP], "games_today": len(day_games),
                  "slots": {"morning": "10:30am ET", "evening": "5:30pm ET"}, "props_k": PROPS_K,
                  "props_ref": NP.REF_W, "props_ref_from": PROPS_REF_FROM, "props_novig_from": "2026-11-12", "longshots_paused": LS.PAUSED,
+                 "props_benched_from": PROPS_BENCHED_FROM,
                  "checkup_first": "2026-11-02", "dist": dinfo,
                  "lines_k": lines_k, "model_from": "2026-11-12"},
         "teams": tmeta,
