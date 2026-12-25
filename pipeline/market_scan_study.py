@@ -278,6 +278,24 @@ def move(lg: str, S: pl.DataFrame) -> None:
                     print(f"  {h:3.0f}h {mt:18s} {'full game' if full else 'periods  '} {nm:16s} {b:+.2f} ±{se:.2f} (n {len(a)}, gap {100 * a.std():.1f} pts)")
 
 
+def label(lg: str, S: pl.DataFrame) -> None:
+    """Is each shop market really the period it is filed under? Its even split against Pinnacle's price for the same line
+    in every period of that market type: the right period is the one it sits closest to."""
+    print(f"\n===== {lg}: which Pinnacle period does each shop market match? (mean gap / mean absolute gap, points of the first side)")
+    T = S.filter((pl.col("idx") == 0) & ~pl.col("prop") & (pl.col("h") == 1.0))
+    for b in SHOP:
+        a = T.filter(pl.col(f"{b}_p").is_not_null()).select("fixture_id", "mtype", "line", "period", pl.col(f"{b}_p").alias("q"))
+        j = a.join(T.select("fixture_id", "mtype", "line", pl.col("period").alias("as"), "pin", "won"), on=["fixture_id", "mtype", "line"])
+        both = j.group_by("fixture_id", "mtype", "line", "period").agg(pl.col("as").n_unique().alias("k"))
+        for (mt, pr, z), x in sorted(j.join(both, on=["fixture_id", "mtype", "line", "period"]).filter(pl.col("k") >= 2).group_by("mtype", "period", "as"), key=lambda q: q[0]):
+            if x.height >= 40 and pr in ("fulltime", "result") and z in ("fulltime", "result"):
+                d = (x["q"] - x["pin"]).to_numpy() * 100
+                w = x.filter(pl.col("won").is_not_null())
+                print(f"  {b[:2]} {mt:18s} filed {pr:9s} vs Pinnacle {z:9s} n {x.height:4d}  {d.mean():+.2f} / {abs(d).mean():.2f}   book said {100 * w['q'].mean():.1f}, Pinnacle {100 * w['pin'].mean():.1f}, won under that period {100 * w['won'].mean():.1f}")
+    B = one_each(bets(S).filter((pl.col("dec") < 6) & ~pl.col("prop") & (pl.col("h") == 1.0) & (pl.col("ev") > 0.02)))
+    print(B.group_by("mtype", "period", "idx", "book").agg(pl.len().alias("bets"), (100 * pl.col("ev").mean()).round(1).alias("ev")).sort("bets", descending=True).head(16))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--study", default="coverage,shop,who")
@@ -305,6 +323,8 @@ def main() -> None:
             shop(lg, bets(S))
         if "who" in todo:
             who(lg, S)
+        if "label" in todo:
+            label(lg, S)
         if "side" in todo:
             side(lg, S)
         if "move" in todo:
