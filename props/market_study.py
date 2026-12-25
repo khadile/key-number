@@ -79,23 +79,30 @@ def main() -> None:
     if not (CLEAN / "prop_players.parquet").exists():
         prop_players.main()
     idx = fixture_index().with_columns(kickoff=pl.col("start").str.to_datetime(time_zone="UTC"))
-    files = [PROPS / f"{f}.parquet" for f in idx["fixture_id"] if (PROPS / f"{f}.parquet").exists()]
     who = pl.read_parquet(CLEAN / "prop_players.parquet").select(pl.col("op_id").alias("player"), "gsis_id")
-    P = (pl.scan_parquet(files).filter(pl.col("market").str.starts_with("playertotals-")).with_columns(mk=pl.col("market").str.replace("playertotals-", ""))
-         .collect().join(idx.select("fixture_id", "game_id", "kickoff"), on="fixture_id").join(who, on="player").filter(pl.col("ts") < pl.col("kickoff")))
-    if P.schema["ts"] == pl.String:
-        P = P.with_columns(pl.col("ts").str.to_datetime(time_zone="UTC"))
-    locks = {k: lock_time(k) for k in P["kickoff"].unique()}
-    P = P.with_columns(lock=pl.col("kickoff").replace_strict(locks, return_dtype=pl.Datetime("us", "UTC")))
     A = actuals()
-    print(f"{P['game_id'].n_unique()} games, {P.height} pregame price points; types: "
-          + ", ".join(f"{k} {n}" for k, n in P.group_by("mk").agg(pl.struct('game_id', 'gsis_id').n_unique().alias('n')).sort("n", descending=True).iter_rows()))
-    C = lines_at(P, pl.col("kickoff") - timedelta(minutes=2))
+    parts: dict[str, list] = {"the lock": [], "an hour before": [], "close": []}
+    for r in idx.iter_rows(named=True):      # game by game: the archive's in-game ticks do not fit in memory at once
+        f = PROPS / f"{r['fixture_id']}.parquet"
+        if not f.exists():
+            continue
+        ko = r["kickoff"]
+        P = (pl.scan_parquet(f).filter(pl.col("market").str.starts_with("playertotals-")).select("book", "market", "handicap", "outcome", "player", "ts", "price", "active")
+             .with_columns(pl.col("ts").cast(pl.String).str.slice(0, 19).str.replace("T", " ").str.to_datetime("%Y-%m-%d %H:%M:%S", time_zone="UTC"))
+             .filter(pl.col("ts") < ko).collect())
+        P = P.join(who, on="player").with_columns(game_id=pl.lit(r["game_id"]), mk=pl.col("market").str.replace("playertotals-", ""))
+        if P.height:
+            for nm, cut in (("the lock", lock_time(ko)), ("an hour before", ko - timedelta(hours=1)), ("close", ko - timedelta(minutes=2))):
+                parts[nm].append(lines_at(P, pl.lit(cut)))
+    AT = {k: pl.concat(v) for k, v in parts.items()}
+    print(f"{len(parts['close'])} games; players by type at the close: "
+          + ", ".join(f"{k} {n}" for k, n in AT["close"].group_by("mk").agg(pl.struct('game_id', 'gsis_id').n_unique().alias('n')).sort("n", descending=True).iter_rows()))
+    C = AT["close"]
     pinc = C.filter(pl.col("book") == "pinnacle").select("game_id", "mk", "gsis_id", "handicap", pl.col("p").alias("pc"))
     pinc_m = (C.filter(pl.col("book") == "pinnacle").sort((pl.col("p") - 0.5).abs()).unique(["game_id", "mk", "gsis_id"], keep="first")
               .select("game_id", "mk", "gsis_id", pl.col("handicap").alias("lc")))
-    for name, cut in (("the lock", pl.col("lock")), ("an hour before", pl.col("kickoff") - timedelta(hours=1))):
-        L = lines_at(P, cut).join(A, on=["game_id", "mk", "gsis_id"], how="inner")
+    for name in ("the lock", "an hour before"):
+        L = AT[name].join(A, on=["game_id", "mk", "gsis_id"], how="inner")
         k = ["game_id", "mk", "gsis_id"]
         main = L.sort((pl.col("p") - 0.5).abs()).unique([*k, "book"], keep="first")
         print(f"\n######## at {name}")
