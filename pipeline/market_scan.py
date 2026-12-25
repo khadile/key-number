@@ -229,7 +229,7 @@ def results(leagues: list[str]) -> None:
 def box() -> None:
     """Hockey's player names (one billable call, kept) and box scores for the games in hand, to grade its player props."""
     from concurrent.futures import ThreadPoolExecutor
-    _cached("participants_s15.json", "participants", {"sportId": 15})
+    _cached("players_s15.json", "players", {"sportId": 15})
     f = ROOT / "nhl_box.parquet"
     old = pl.read_parquet(f) if f.exists() else None
     done = set(old["espn_id"]) if old is not None else set()

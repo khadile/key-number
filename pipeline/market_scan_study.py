@@ -107,7 +107,7 @@ STAT = {"goals": ("goals",), "assists": ("assists",), "points": ("goals", "assis
 
 def boxes(lg: str) -> tuple[dict, dict]:
     """{player id: names} and {game: {name: stat line}} for the league whose props the builds do not already grade."""
-    f, g = ROOT / "nhl_box.parquet", ROOT / "participants_s15.json"
+    f, g = ROOT / "nhl_box.parquet", ROOT / "players_s15.json"
     if lg != "nhl" or not f.exists() or not g.exists():
         return {}, {}
     from pipeline.prop_players import _flip, norm
