@@ -65,6 +65,11 @@ TAG_MARKETS = {"pass_yds": ("QB",), "rush_yds": ("QB", "RB"), "rec_yds": ("RB", 
 # said 55.2% and won 56.5% (62, +3.3u, +0.5% at Pinnacle's close); +EV-only picks said 53.7% and won 42.0% (50,
 # -9.9u, -1.2% at the close). The board's chance was honest on the good picks only.
 GOOD_ONLY_FROM = datetime(2026, 12, 12, 10, 0, tzinfo=ET)
+# From the 2026-12-26 lock the stake also needs STAKE_MIN (scan of 2026-12-25). Two samples read at Pinnacle's close:
+# live picks from week 7 at 2-4%, all on a better number, -0.8% +- 0.8 (46, -12% by results) against +3.4% +- 0.7 at
+# 4-7% (25); every player and prop type in the archive at the lock, 2-4% -0.5% +- 0.4 (151) against +2.1% +- 0.6 at
+# 4%+ (45). A 2-4% pick stays on the board at 0u, counted at 1u in the record.
+STAKE_MIN, STAKE_MIN_FROM = 0.04, datetime(2026, 12, 25, 12, 0, tzinfo=ET)
 POTW_N = 5
 BET_BOARD = BL.Board(half_life=3, cap=4)   # the bet list (model/betlist.py): three-week half-life, four per lock
 
@@ -495,6 +500,8 @@ def build_section(season: int, week: int, games: pl.DataFrame, now: datetime, ma
                                     now_b.get(key), s_week.get(key), pricer)
                     if c["verdict"] != "good":
                         q.update(risk=0.0, kelly_u=0.0, stake_note="+EV only: no stake")
+                    elif now >= STAKE_MIN_FROM and q["ev"] < STAKE_MIN:
+                        q.update(risk=0.0, kelly_u=0.0, stake_note="under 4% EV: no stake")
             if week >= RULE_WEEK:
                 # what the old rule would have added, off the books: is what the rule passes on worth nothing?
                 kept = {q["id"] for q in new_locks}
