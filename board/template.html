@@ -2175,6 +2175,25 @@ svg.chart .xh-d { stroke: var(--surface); stroke-width: 2; }
         ${chev}</summary>
       <div class="acc-body">${team(g.away)}${team(g.home)}${ids.length ? "" : '<p class="note">No players in this game match the filter.</p>'}<a class="more" href="#pg-${esc(gid)}">Full breakdown with charts →</a></div></details>`;
   }
+  // ---------- quarterback runs, under: a 0.25u probe with its own ledger (props/qb_runs.py)
+  function qbRunsSec(full) {
+    const Q = PR.qb_runs;
+    if (!Q || !Q.markets) return "";
+    const QM = { carries: "carries", rush_yds: "rush yds" }, BK = { draftkings: "DraftKings", fanduel: "FanDuel" };
+    const usa = (d) => (d >= 2 ? Math.round(100 * (d - 1)) : -Math.round(100 / (d - 1)));
+    const line = (R) => (R && R.n ? `${R.w}-${R.l}, <span class="${cls(R.units)}">${units(R.units)}</span> on ${num(R.staked, 2)}u (ROI ${pct(R.roi, 1)})` : "none graded yet");
+    const table = (rows) => `<div class="scroll"><table class="t"><thead><tr><th>Probe</th><th>Book</th><th class="num">Price</th><th class="num">Win</th><th class="num">EV</th><th class="num">Stake</th><th>Result</th></tr></thead><tbody>${rows.map((r) => `<tr>
+      <td><b>${esc(r.player)} under ${num(r.line, 1)} ${QM[r.market]}</b><div class="note">${esc(r.team)} vs ${esc(r.opp)} · week ${r.week}</div></td><td>${esc(BK[r.book] || r.book)}</td><td class="num">${am(usa(r.dec))}</td>
+      <td class="num">${pct(r.p_win, 1)}</td><td class="num">${evPct(r.ev)}</td><td class="num">${num(r.risk, 2)}u</td><td>${resChip(r.result) || '<span class="note">pending</span>'}${r.actual != null ? ` <span class="note">${num(r.actual, 0)}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+    const m = Q.markets, pts = (x) => signed(100 * x.points, 1);
+    const head = `<section class="sec"><header><h2>Quarterback runs <em>a 0.25u probe</em></h2></header>
+      <p class="note">Books have hung quarterbacks' carries and rushing yards too high this season: the under won ${pct(m.carries.under, 1)} on carries where the price said ${pct(m.carries.said, 1)}, and ${pct(m.rush_yds.under, 1)} on yards where it said ${pct(m.rush_yds.said, 1)}. The size of it is learned again each week from earlier games only (now ${pts(m.carries)} and ${pts(m.rush_yds)} points off the over), and an under is taken when it is worth ${pct(Q.ev_min)}+ after that. When the books catch up the bets stop. It was the best of about 30 tries and slowed in weeks 13 to 16, so it is staked small and kept out of the props record.</p>
+      ${Q.picks.length ? table(Q.picks) : '<p class="note">No probe locked this week so far. They lock with each game\'s props.</p>'}
+      <p class="note">Live since week ${Q.since}: ${line(Q.record)}. Replayed on earlier weeks with the same rule: ${line(Q.replay)}.</p>`;
+    if (!full) return head + "</section>";
+    return head + (Q.weeks.length ? `<div class="scroll"><table class="t"><thead><tr><th>Week</th><th class="num">Record</th><th class="num">Units</th></tr></thead><tbody>${Q.weeks.map((w) => `<tr><td>${w.week}${w.replay ? ' <span class="note">replayed</span>' : ""}</td><td class="num">${w.w}-${w.l}</td><td class="num ${cls(w.units)}">${units(w.units)}</td></tr>`).join("")}</tbody></table></div>` : "")
+      + (Q.past.length ? table(Q.past) : "") + "</section>";
+  }
   function renderProps() {
     if (!PR) return noProps();
     const m = D.meta;
@@ -2195,6 +2214,7 @@ svg.chart .xh-d { stroke: var(--surface); stroke-width: 2; }
         ${pStrip(PR.record.all)}
         <p class="note">Weeks 1–${PR.meta.live_start - 1} were ${term("sim", "replayed before launch")} at Saturday-morning lines; picks are live from week ${PR.meta.live_start}.</p></section>
       <section class="sec"><header><h2>This week's best</h2></header>${propsBest()}</section>
+      ${qbRunsSec(false)}
       <section class="sec"><header><h2>Games</h2>
           <div class="ctl"><div class="pills" role="group" aria-label="Show">${pill("all", "All players")}${pill("calls", "Calls only")}${pill("promoted", "Promoted")}</div>
           <button class="btn" id="pexp">${allOpen ? "Collapse all" : "Expand all"}</button></div></header>
@@ -2500,6 +2520,7 @@ svg.chart .xh-d { stroke: var(--surface); stroke-width: 2; }
         ["Picks of the week", (r) => r.potw], ["Good picks", (r) => r.verdict === "good"], ["Parlays", isPar]])}${blCells(PR.betlist && { ...PR.betlist, half: "3 weeks" })}</section>
       <section class="sec"><header><h2>Units over time</h2></header><div class="box">${unitsChart(A) || '<p class="note">Builds up as picks are graded.</p>'}</div></section>
       ${ruleSec}
+      ${qbRunsSec(true)}
       ${shadeSec}
       ${verdictSection(PR.record.verdicts, "prop")}
       ${kellySection(A.kelly, PR.meta.live_start, "props")}
