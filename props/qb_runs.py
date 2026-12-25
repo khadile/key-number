@@ -7,6 +7,10 @@ too high. Every under at DraftKings' lock price through week 16: carries +21% (+
 nothing like it. Learning a bias for EVERY group the same way made nothing overall, so this is the best of about 30
 tries: some of it is luck, and it may already be closing. Hence a probe: 0.25u, its own ledger, off the props record.
 
+Why it could be real: quarterbacks run less this season (15+ attempt games: 3.6 carries for 15.5 yards, against 4.0
+for 19.2 in 2024 and 3.8 for 17.2 in 2025) and the lines lagged. Carries were back to 4.0 in weeks 13-16, which is
+when the unders stopped paying.
+
 The rule, at each game's lock. The market's over chance is Pinnacle's no-vig on the same number, else the bet book's
 own. Each market's over shift (log-odds) is learned from every starting quarterback's line of the EARLIER weeks, at
 that game's lock: prior N(0, TAU), half-life HALF_LIFE weeks. The better under of the two markets at DraftKings or
