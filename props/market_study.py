@@ -128,6 +128,48 @@ def leads(AT: dict[str, pl.DataFrame], A: pl.DataFrame) -> None:
                     print(f"  {nm:16s} n {z.height:4d}  won {100 * z['win'].mean():.1f}  result {rep(z['u'].to_numpy(), z['game_id'].to_numpy())}%  at the close {100 * c['evc'].mean() if c.height else float('nan'):+.1f}% ({c.height})")
 
 
+def walk(AT: dict[str, pl.DataFrame], A: pl.DataFrame) -> None:
+    """Would learning each market's over bias from EARLIER weeks only have paid? Every market x position group, none
+    picked by hand: a shift on the log-odds of the reference price (Pinnacle's no-vig on that number, else the bet
+    book's own), prior N(0, tau), weeks decayed by half-life; a bet when the shifted chance beats the price."""
+    import nflreadpy as nr
+    pos = nr.load_player_stats([SEASON]).select("game_id", pl.col("player_id").alias("gsis_id"), "position").unique(["game_id", "gsis_id"])
+    k = ["game_id", "mk", "gsis_id"]
+    for name in ("the lock", "an hour before"):
+        L = AT[name].join(A, on=k, how="inner").join(pos, on=["game_id", "gsis_id"]).filter(pl.col("y") != pl.col("handicap"))
+        L = L.join(L.filter(pl.col("book") == "pinnacle").select(*k, "handicap", pl.col("p").alias("pp")), on=[*k, "handicap"], how="left")
+        L = L.with_columns(ref=pl.coalesce("pp", "p"), grp=pl.col("mk") + " " + pl.when(pl.col("position") == "FB").then(pl.lit("RB")).otherwise(pl.col("position")).fill_null("?"), hit=(pl.col("y") > pl.col("handicap")).cast(pl.Float64))
+        one = L.sort((pl.col("p") - 0.5).abs()).unique([*k, "book"], keep="first").filter(pl.col("book").is_in(US))
+        learn = one.sort((pl.col("ref") - 0.5).abs()).unique(k, keep="first")
+        print(f"\n######## learned over shifts, walk-forward, at {name}")
+        for tau, hl in ((0.15, 6.0), (0.25, 6.0), (0.25, 3.0), (0.25, 99.0)):
+            bets = []
+            for w in range(4, 17):
+                past, now = learn.filter(pl.col("week") < w), one.filter(pl.col("week") == w)
+                b = {}
+                for (gr,), x in past.group_by("grp"):
+                    z, y, wt = _logit(x["ref"].to_numpy()), x["hit"].to_numpy(), 0.5 ** ((w - x["week"].to_numpy()) / hl)
+                    s = 0.0
+                    for _ in range(20):
+                        q = 1 / (1 + np.exp(-(z + s)))
+                        s += (np.sum(wt * (y - q)) - s / tau ** 2) / (np.sum(wt * q * (1 - q)) + 1 / tau ** 2)
+                    b[gr] = s
+                now = now.with_columns(b=pl.col("grp").replace_strict(b, default=0.0, return_dtype=pl.Float64)).with_columns(q=1 / (1 + (-((pl.col("ref") / (1 - pl.col("ref"))).log() + pl.col("b"))).exp()))
+                for side in ("over", "under"):
+                    c = pl.col("q") if side == "over" else 1 - pl.col("q")
+                    bets.append(now.with_columns(side=pl.lit(side), dec=pl.col(side), ev=c * pl.col(side) - 1, win=pl.col("hit") == (1.0 if side == "over" else 0.0)))
+            B = pl.concat(bets).sort("ev", descending=True).unique(k, keep="first", maintain_order=True).with_columns(u=pl.when(pl.col("win")).then(pl.col("dec") - 1).otherwise(-1.0))
+            print(f"--- prior sd {tau}, half-life {hl:g} weeks")
+            sh = B.filter(pl.col("ev") > 0.02)
+            for nm, x in (("0-2%", B.filter(pl.col("ev").is_between(0, 0.02))), ("2-4%", B.filter(pl.col("ev").is_between(0.02, 0.04))), ("4%+", B.filter(pl.col("ev") > 0.04)), ("2%+ weeks 4-9", sh.filter(pl.col("week") < 10)),
+                          ("2%+ weeks 10-16", sh.filter(pl.col("week") >= 10)), ("2%+ one a player", sh.unique(["game_id", "gsis_id"], keep="first", maintain_order=True)),
+                          *([(f"2%+ {g}", sh.filter(pl.col("grp") == g)) for g in sorted(sh["grp"].unique())] if (tau, hl) == (0.25, 6.0) else [])):
+                if x.height >= 20:
+                    print(f"  {nm:26s} n {x.height:4d}  EV {100 * x['ev'].mean():+.1f}%  result {rep(x['u'].to_numpy(), x['game_id'].to_numpy())}%  overs {100 * (x['side'] == 'over').mean():.0f}%")
+            if hl == 6.0:
+                print("  shifts now: " + ", ".join(f"{g} {100 * (1 / (1 + np.exp(-v)) - 0.5):+.1f}" for g, v in sorted(b.items(), key=lambda z: z[1]) if abs(v) > 0.06))
+
+
 def main() -> None:
     if not (CLEAN / "games.parquet").exists():
         from pipeline.clean import build_games
@@ -159,6 +201,8 @@ def main() -> None:
     pinc = C.filter(pl.col("book") == "pinnacle").select("game_id", "mk", "gsis_id", "handicap", pl.col("p").alias("pc"))
     pinc_m = (C.filter(pl.col("book") == "pinnacle").sort((pl.col("p") - 0.5).abs()).unique(["game_id", "mk", "gsis_id"], keep="first")
               .select("game_id", "mk", "gsis_id", pl.col("handicap").alias("lc")))
+    if "--walk" in sys.argv:
+        return walk(AT, A)
     if "--leads" in sys.argv:
         return leads(AT, A)
     for name in ("the lock", "an hour before"):
