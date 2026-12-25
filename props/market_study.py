@@ -83,6 +83,26 @@ def leads(AT: dict[str, pl.DataFrame], A: pl.DataFrame) -> None:
     k = ["game_id", "mk", "gsis_id"]
     C = AT["close"].filter(pl.col("book") == "pinnacle").select(*k, "handicap", pl.col("p").alias("pc"))
     for name in ("the lock", "an hour before"):
+        Q = AT[name].join(A, on=k, how="inner").join(pos, on=["game_id", "gsis_id"]).filter((pl.col("position") == "QB") & pl.col("mk").is_in(["rushattempts", "rushyards"]) & (pl.col("y") != pl.col("handicap")))
+        Q = Q.join(g, on="game_id").with_columns(fav=pl.when(pl.col("team") == pl.col("home_team")).then(pl.col("spread_line")).otherwise(-pl.col("spread_line")))
+        print(f"\n######## quarterbacks' runs, under, at {name}")
+        for bk in (*US, "pinnacle"):
+            q0 = Q.filter(pl.col("book") == bk).sort((pl.col("p") - 0.5).abs()).unique(k, keep="first").with_columns(win=pl.col("y") < pl.col("handicap"))
+            q0 = q0.with_columns(u=pl.when(pl.col("win")).then(pl.col("under") - 1).otherwise(-1.0))
+            for mk in ("rushattempts", "rushyards"):
+                q = q0.filter(pl.col("mk") == mk)
+                if q.height < 60:
+                    continue
+                per = q.group_by("gsis_id").agg(pl.len().alias("n"), pl.col("u").sum()).sort("u")
+                t = q["handicap"].quantile(0.5)
+                print(f"--- {bk} {mk}: {q.height} bets, {per.height} quarterbacks ({(per['u'] > 0).sum()} of them ahead), units {q['u'].sum():+.1f}, without the best three {per['u'][:-3].sum():+.1f} on {per['n'][:-3].sum()}, "
+                      f"weighing each quarterback once {100 * (per['u'] / per['n']).mean():+.1f}%; line minus actual, median {(q['handicap'] - q['y']).median():+.1f}")
+                for nm, z in (("all", q), *[(f"weeks {a}-{a + 3}", q.filter(pl.col("week").is_between(a, a + 3))) for a in (1, 5, 9, 13)], ("line to the median", q.filter(pl.col("handicap") <= t)), ("line above", q.filter(pl.col("handicap") > t)),
+                              ("favored by 3+", q.filter(pl.col("fav") >= 3)), ("within 3", q.filter(pl.col("fav").abs() < 3)), ("underdog 3+", q.filter(pl.col("fav") <= -3)), ("price under -120", q.filter(pl.col("under") < 1.833)), ("price -120 or better", q.filter(pl.col("under") >= 1.833))):
+                    if z.height >= 12:
+                        print(f"  {nm:20s} n {z.height:4d}  under said {100 * (1 - z['p'].mean()):.1f} won {100 * z['win'].mean():.1f}  result {rep(z['u'].to_numpy(), z['game_id'].to_numpy())}%")
+        if "--qb" in sys.argv:
+            continue
         L = AT[name].join(A, on=k, how="inner").join(pos, on=["game_id", "gsis_id"], how="left").join(g, on="game_id", how="left")
         L = L.with_columns(fav=pl.when(pl.col("team") == pl.col("home_team")).then(pl.col("spread_line")).otherwise(-pl.col("spread_line")))
         main = L.filter(pl.col("book").is_in(US)).sort((pl.col("p") - 0.5).abs()).unique([*k, "book"], keep="first")

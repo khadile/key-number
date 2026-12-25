@@ -232,7 +232,7 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
           PYTHONUNBUFFERED: "1"
-        run: python -m props.market_study ${{ inputs.study == 'leads' && '--leads' || '' }}
+        run: python -m props.market_study ${{ inputs.study == 'leads' && '--leads' || inputs.study == 'qb' && '--leads --qb' || '' }}
 
       - name: Restore the market scan
         if: inputs.job == 'market-scan'
