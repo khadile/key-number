@@ -48,9 +48,13 @@ def main() -> None:
         hrs = (datetime.fromisoformat(e["commence_time"].replace("Z", "+00:00")) - now).total_seconds() / 3600
         print(f"\n--- a game {hrs:.1f} hours away")
         m = propline.get(f"sports/basketball_nba/events/{e['id']}/markets")
-        if isinstance(m, dict) and "error" not in m:
-            c = Counter((x.get("key") if isinstance(x, dict) else str(x)) for b in m.get("bookmakers") or [m] for x in b.get("markets") or [])
-            print("markets endpoint:", {k: n for k, n in sorted(c.items(), key=lambda z: str(z[0])) if not str(k).startswith("player_")})
+        if isinstance(m, list):
+            first = m[0] if m and isinstance(m[0], dict) else {}
+            print("markets endpoint: fields", sorted(first))
+            names = {str(x.get("key") or x.get("market") or x.get("name")) if isinstance(x, dict) else str(x) for x in m}
+            print("  ", sorted(names))
+            for p in ("q1", "1st_quarter", "first_half"):    # a period asked for apart from the market's name
+                show(f"period={p}", propline.get(f"sports/basketball_nba/events/{e['id']}/odds", {"markets": "h2h,spreads,totals", "period": p, "bookmakers": propline.BOOKS}))
         else:
             print("markets endpoint:", m.get("error") if isinstance(m, dict) else type(m).__name__)
         show("asked by name", propline.get(f"sports/basketball_nba/events/{e['id']}/odds", {"markets": ",".join(KEYS), "bookmakers": propline.BOOKS}))
