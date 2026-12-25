@@ -1,0 +1,161 @@
+"""Every NFL player-prop market the archive holds, not only the four the board prices (2026-12-25 scan).
+
+data/oddspapi/props keeps every full-game prop at Pinnacle, DraftKings and FanDuel all season: attempts, completions,
+carries, touchdown passes, interceptions, longest plays, kicking points, tackles, sacks. For each type, this season only,
+at the board's lock and an hour before kickoff:
+- what each book's over said (no-vig) against how often it hit, and what every over / every under returned at the
+  better of DraftKings and FanDuel;
+- the line-shopping rule against Pinnacle's no-vig on the same number, at Pinnacle's close and by the result;
+- the same against the OTHER US book where Pinnacle hangs nothing;
+- whose price tells more about the result.
+Tallies only, never a price (research.yml's log is public).
+
+    python -m props.market_study
+"""
+from datetime import timedelta
+
+import numpy as np
+import polars as pl
+
+from config import CLEAN
+from pipeline.market_scan_study import _clust, _fit, _logit
+from pipeline.odds_history import PROPS, fixture_index
+from props.pricing import lock_time
+
+SEASON = 2026
+US = ("draftkings", "fanduel")
+
+
+def actuals() -> pl.DataFrame:
+    """game_id, gsis_id, market type -> what the player did (played players only)."""
+    import nflreadpy as nr
+    s = nr.load_player_stats([SEASON]).with_columns(pl.selectors.numeric().fill_null(0))
+    p = nr.load_pbp([SEASON]).select("game_id", "passer_player_id", "receiver_player_id", "rusher_player_id", "complete_pass", "passing_yards",
+                                     "receiving_yards", "rushing_yards", "sack", "sack_player_id", "half_sack_1_player_id", "half_sack_2_player_id")
+    longest = lambda who, yds: (p.filter(pl.col(who).is_not_null() & pl.col(yds).is_not_null()).group_by("game_id", pl.col(who).alias("player_id"))
+                                .agg(pl.col(yds).max().alias(f"long_{yds}")))
+    s = s.join(longest("passer_player_id", "passing_yards"), on=["game_id", "player_id"], how="left")
+    s = s.join(longest("rusher_player_id", "rushing_yards"), on=["game_id", "player_id"], how="left")
+    s = s.join(longest("receiver_player_id", "receiving_yards"), on=["game_id", "player_id"], how="left")
+    c = pl.col
+    M = {
+        "passyards": (c("passing_yards"), c("attempts") > 0), "passattempts": (c("attempts"), c("attempts") > 0),
+        "passcompletions": (c("completions"), c("attempts") > 0), "tdpasses": (c("passing_tds"), c("attempts") > 0),
+        "interceptions": (c("passing_interceptions"), c("attempts") > 0),
+        "longestpasscomp": (c("long_passing_yards").fill_null(0), c("attempts") > 0),
+        "rushyards": (c("rushing_yards"), c("position").is_in(["RB", "QB", "FB", "WR", "TE"])), "rushattempts": (c("carries"), c("position").is_in(["RB", "QB", "FB"])),
+        "longestrushyards": (c("long_rushing_yards").fill_null(0), c("carries") > 0),
+        "receivingyards": (c("receiving_yards"), c("position").is_in(["RB", "WR", "TE", "FB"])), "receptions": (c("receptions"), c("position").is_in(["RB", "WR", "TE", "FB"])),
+        "kickingpoints": (3 * c("fg_made") + c("pat_made"), c("position") == "K"), "fieldgoals": (c("fg_made"), c("position") == "K"),
+        "tacass": (c("def_tackles_solo") + c("def_tackles_with_assist") + c("def_tackle_assists"), c("position_group").is_in(["LB", "DB", "DL"])),
+        "assists": (c("def_tackles_with_assist") + c("def_tackle_assists"), c("position_group").is_in(["LB", "DB", "DL"])),
+        "sacks": (c("def_sacks"), c("position_group").is_in(["LB", "DB", "DL"])),
+        "rushtd": (c("rushing_tds"), c("carries") > 0), "td": (c("rushing_tds") + c("receiving_tds"), c("position").is_in(["RB", "WR", "TE", "FB", "QB"])),
+    }
+    return pl.concat([s.filter(ok).select("game_id", "week", pl.col("player_id").alias("gsis_id"), pl.lit(k).alias("mk"), v.cast(pl.Float64).alias("y"))
+                      for k, (v, ok) in M.items()])
+
+
+def lines_at(P: pl.DataFrame, cut: pl.Expr) -> pl.DataFrame:
+    """Every two-sided line showing at `cut`: over and under, each book, with the no-vig over (half the margin off each side)."""
+    k = ["game_id", "book", "mk", "gsis_id", "handicap"]
+    last = (P.filter(pl.col("ts") <= cut).sort("ts").group_by(k + ["outcome"]).agg(pl.col("price").last(), pl.col("active").last()).filter(pl.col("active") & (pl.col("price") > 1)))
+    o = last.filter(pl.col("outcome") == "Over").select(*k, pl.col("price").alias("over"))
+    u = last.filter(pl.col("outcome") == "Under").select(*k, pl.col("price").alias("under"))
+    x = o.join(u, on=k).with_columns(m=1 / pl.col("over") + 1 / pl.col("under") - 1).filter(pl.col("m").is_between(-0.02, 0.25))
+    return x.with_columns(p=1 / pl.col("over") - pl.col("m") / 2)
+
+
+def rep(u: np.ndarray, g: np.ndarray) -> str:
+    return f"{100 * u.mean():+6.1f} ±{100 * _clust(u, g):4.1f}"
+
+
+def main() -> None:
+    if not (CLEAN / "games.parquet").exists():
+        from pipeline.clean import build_games
+        CLEAN.mkdir(parents=True, exist_ok=True)
+        build_games().write_parquet(CLEAN / "games.parquet")
+    from pipeline import prop_players
+    if not (CLEAN / "prop_players.parquet").exists():
+        prop_players.main()
+    idx = fixture_index().with_columns(kickoff=pl.col("start").str.to_datetime(time_zone="UTC"))
+    files = [PROPS / f"{f}.parquet" for f in idx["fixture_id"] if (PROPS / f"{f}.parquet").exists()]
+    who = pl.read_parquet(CLEAN / "prop_players.parquet").select(pl.col("op_id").alias("player"), "gsis_id")
+    P = (pl.scan_parquet(files).filter(pl.col("market").str.starts_with("playertotals-")).with_columns(mk=pl.col("market").str.replace("playertotals-", ""))
+         .collect().join(idx.select("fixture_id", "game_id", "kickoff"), on="fixture_id").join(who, on="player").filter(pl.col("ts") < pl.col("kickoff")))
+    if P.schema["ts"] == pl.String:
+        P = P.with_columns(pl.col("ts").str.to_datetime(time_zone="UTC"))
+    locks = {k: lock_time(k) for k in P["kickoff"].unique()}
+    P = P.with_columns(lock=pl.col("kickoff").replace_strict(locks, return_dtype=pl.Datetime("us", "UTC")))
+    A = actuals()
+    print(f"{P['game_id'].n_unique()} games, {P.height} pregame price points; types: "
+          + ", ".join(f"{k} {n}" for k, n in P.group_by("mk").agg(pl.struct('game_id', 'gsis_id').n_unique().alias('n')).sort("n", descending=True).iter_rows()))
+    C = lines_at(P, pl.col("kickoff") - timedelta(minutes=2))
+    pinc = C.filter(pl.col("book") == "pinnacle").select("game_id", "mk", "gsis_id", "handicap", pl.col("p").alias("pc"))
+    pinc_m = (C.filter(pl.col("book") == "pinnacle").sort((pl.col("p") - 0.5).abs()).unique(["game_id", "mk", "gsis_id"], keep="first")
+              .select("game_id", "mk", "gsis_id", pl.col("handicap").alias("lc")))
+    for name, cut in (("the lock", pl.col("lock")), ("an hour before", pl.col("kickoff") - timedelta(hours=1))):
+        L = lines_at(P, cut).join(A, on=["game_id", "mk", "gsis_id"], how="inner")
+        k = ["game_id", "mk", "gsis_id"]
+        main = L.sort((pl.col("p") - 0.5).abs()).unique([*k, "book"], keep="first")
+        print(f"\n######## at {name}")
+        print("--- each book's main line: the over's no-vig chance against how often it hit (pushes out)")
+        for (mk, book), x in sorted(main.filter(pl.col("y") != pl.col("handicap")).group_by("mk", "book"), key=lambda z: z[0]):
+            if x.height >= 60:
+                hit = (x["y"] > x["handicap"]).cast(float).to_numpy()
+                h1 = x.with_columns(h=pl.Series(hit)).group_by(pl.col("week") <= 8).agg((pl.col("h").mean() - pl.col("p").mean()) * 100).sort("week")["h"].to_list()
+                print(f"  {mk:16s} {book[:9]:9s} n {x.height:4d}  margin {100 * x['m'].mean():4.1f}%  said {100 * x['p'].mean():.1f}  hit {100 * hit.mean():.1f}  gap {rep(hit - x['p'].to_numpy(), x['game_id'].to_numpy())}"
+                      f"   weeks 9+ / 1-8: {' / '.join(f'{v:+.1f}' for v in h1)}")
+        print("--- every over and every under at the better US price (one a player: the main line's best number for that side)")
+        us = main.filter(pl.col("book").is_in(US))
+        for (mk,), x in sorted(us.group_by("mk"), key=lambda z: z[0]):
+            for side in ("over", "under"):
+                b = x.sort(["handicap", side], descending=[side == "under", True]).unique(k, keep="first", maintain_order=True).filter(pl.col("y") != pl.col("handicap"))
+                if b.height < 60:
+                    continue
+                won = (b["y"] > b["handicap"]).to_numpy() == (side == "over")
+                u = np.where(won, b[side].to_numpy() - 1, -1.0)
+                late = b["week"].to_numpy() >= 9
+                print(f"  {mk:16s} {side:5s} n {b.height:4d}  {rep(u, b['game_id'].to_numpy())}%   weeks 1-8 {100 * u[~late].mean() if (~late).any() else 0:+.1f}  9+ {100 * u[late].mean() if late.any() else 0:+.1f}")
+        for ref in ("pinnacle", "the other US book"):
+            print(f"--- line shopping against {ref}'s no-vig, same number, best side and book a player")
+            bets = []
+            for b in US:
+                r = "pinnacle" if ref == "pinnacle" else [z for z in US if z != b][0]
+                x = L.filter(pl.col("book") == b).join(L.filter(pl.col("book") == r).select(*k, "handicap", pl.col("p").alias("pr")), on=[*k, "handicap"])
+                for side in ("over", "under"):
+                    q = pl.col("pr") if side == "over" else 1 - pl.col("pr")
+                    bets.append(x.with_columns(side=pl.lit(side), dec=pl.col(side), ev=q * pl.col(side) - 1, bk=pl.lit(b)))
+            B = pl.concat(bets).join(pinc, on=[*k, "handicap"], how="left").sort("ev", descending=True).unique(k, keep="first", maintain_order=True)
+            B = B.filter(pl.col("y") != pl.col("handicap")).with_columns(win=(pl.col("y") > pl.col("handicap")) == (pl.col("side") == "over"),
+                qc=pl.when(pl.col("side") == "over").then(pl.col("pc")).otherwise(1 - pl.col("pc")))
+            B = B.with_columns(u=pl.when(pl.col("win")).then(pl.col("dec") - 1).otherwise(-1.0), evc=pl.col("qc") * pl.col("dec") - 1)
+            groups = [("ALL 0-2%", B.filter(pl.col("ev").is_between(0, 0.02))), ("ALL 2-4%", B.filter(pl.col("ev").is_between(0.02, 0.04))),
+                      ("ALL 4%+", B.filter(pl.col("ev") > 0.04)), ("2%+ overs", B.filter((pl.col("ev") > 0.02) & (pl.col("side") == "over"))),
+                      ("2%+ unders", B.filter((pl.col("ev") > 0.02) & (pl.col("side") == "under"))),
+                      ("2%+ weeks 1-8", B.filter((pl.col("ev") > 0.02) & (pl.col("week") <= 8))), ("2%+ weeks 9+", B.filter((pl.col("ev") > 0.02) & (pl.col("week") > 8)))]
+            groups += [(f"2%+ {mk}", B.filter((pl.col("ev") > 0.02) & (pl.col("mk") == mk))) for mk in sorted(B["mk"].unique())]
+            for nm, x in groups:
+                if x.height >= 15:
+                    c = x.filter(pl.col("evc").is_not_null())
+                    print(f"  {nm:22s} n {x.height:4d}  EV {100 * x['ev'].mean():+5.1f}%  close {rep(c['evc'].to_numpy(), c['game_id'].to_numpy()) if c.height > 2 else '-'}% ({c.height})"
+                          f"  result {rep(x['u'].to_numpy(), x['game_id'].to_numpy())}%  said {100 * (x['ev'] + 1).to_numpy().dot(1 / x['dec'].to_numpy()) / x.height:.1f} won {100 * x['win'].mean():.1f}")
+        print("--- whose price: result on Pinnacle's chance and the US book's disagreement with it, same number")
+        for b in US:
+            x0 = L.filter(pl.col("book") == b).join(L.filter(pl.col("book") == "pinnacle").select(*k, "handicap", pl.col("p").alias("pr")), on=[*k, "handicap"]).filter(pl.col("y") != pl.col("handicap"))
+            x0 = x0.sort((pl.col("pr") - 0.5).abs()).unique(k, keep="first")
+            for nm, x in [("all", x0)] + [(m, x0.filter(pl.col("mk") == m)) for m in sorted(x0["mk"].unique())]:
+                if x.height >= 150:
+                    y = (x["y"] > x["handicap"]).cast(float).to_numpy()
+                    w, se = _fit(np.c_[np.ones(len(y)), _logit(x["pr"].to_numpy()), _logit(x["p"].to_numpy()) - _logit(x["pr"].to_numpy())], y, x["game_id"].to_numpy())
+                    print(f"  {b[:9]:9s} {nm:16s} n {x.height:4d}  over shift {w[0]:+.3f} ±{se[0]:.3f}  Pinnacle slope {w[1]:.2f} ±{se[1]:.2f}  weight on {b[:2]}'s disagreement {w[2]:+.2f} ±{se[2]:.2f}")
+        mv = main.filter(pl.col("book").is_in(US)).join(main.filter(pl.col("book") == "pinnacle").select(*k, pl.col("handicap").alias("lp")), on=k).join(pinc_m, on=k)
+        for (b,), x in mv.group_by("book"):
+            g, m = (x["handicap"] - x["lp"]).to_numpy(), (x["lc"] - x["lp"]).to_numpy()
+            keep = x["mk"].is_in(["passyards", "rushyards", "receivingyards"]).to_numpy() & (g != 0)
+            if keep.sum() > 50:
+                print(f"  Pinnacle's yardage number moved {100 * (g[keep] * m[keep]).sum() / (g[keep] ** 2).sum():+.0f}% of the way to {b}'s different number by the close ({keep.sum()})")
+
+
+if __name__ == "__main__":
+    main()

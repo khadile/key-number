@@ -12,6 +12,7 @@ name: research
 #   oddspapi-diag    python -m pipeline.oddspapi_diag  (5 free calls: why upcoming games come back empty)
 #   market-scan      python -m pipeline.market_scan     (every market of five leagues at Pinnacle, DraftKings and FanDuel;
 #                    inputs leagues, until, study: fetch and results first, then pipeline.market_scan_study when asked)
+#   nfl-props-scan   python -m props.market_study       (every NFL prop market in the archive: over premium, line shopping)
 #   nfl-dry-run      python -m board.build --dry-run --relock-study  (the whole NFL build, nothing written:
 #                    a test of new rules on real data, plus the held-pick replay)
 
@@ -31,6 +32,7 @@ on:
           - ncaab-top25
           - ncaab-explore
           - market-scan
+          - nfl-props-scan
       leagues:
         description: "market-scan: leagues to fetch (comma-separated; none = no fetching)"
         type: string
@@ -88,7 +90,7 @@ jobs:
           restore-keys: nba-data-
 
       - name: Restore nflverse downloads
-        if: inputs.job == 'nfl-dry-run'
+        if: inputs.job == 'nfl-dry-run' || inputs.job == 'nfl-props-scan'
         uses: actions/cache/restore@v4
         with:
           path: data/raw
@@ -96,7 +98,7 @@ jobs:
           restore-keys: nflverse-
 
       - name: Restore the odds archive
-        if: inputs.job == 'nfl-dry-run' || inputs.job == 'oddspapi-diag'
+        if: inputs.job == 'nfl-dry-run' || inputs.job == 'oddspapi-diag' || inputs.job == 'nfl-props-scan'
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -224,6 +226,13 @@ jobs:
           git add reports/ncaab_*.json
           git commit -m "College Top 25 study $(TZ=America/New_York date +%Y-%m-%d)" || echo "nothing to commit"
           for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 15; done
+
+      - name: NFL props, every market
+        if: inputs.job == 'nfl-props-scan'
+        env:
+          PYTHONIOENCODING: utf-8
+          PYTHONUNBUFFERED: "1"
+        run: python -m props.market_study
 
       - name: Restore the market scan
         if: inputs.job == 'market-scan'
