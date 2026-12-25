@@ -1,0 +1,3 @@
+{"kind": "none", "id": "401909097:quarters", "game_id": 401909097, "day": "2026-12-25", "home": "NY", "away": "SA", "lines": 86, "at": "2026-12-25T15:45:56.737095+00:00"}
+{"kind": "none", "id": "401909098:quarters", "game_id": 401909098, "day": "2026-12-25", "home": "BOS", "away": "MIA", "lines": 88, "at": "2026-12-25T15:45:56.737095+00:00"}
+{"kind": "quarter", "id": "401909099:quarters", "game_id": 401909099, "day": "2026-12-25", "home": "LAL", "away": "PHI", "lines": 132, "period": "q1", "market": "spreads", "line": -2.5, "side": "away", "book": "fanduel", "main": false, "pin_seen": "2026-12-25T15:43:57.696525Z", "label": "PHI +2.5 1st quarter", "dec": 1.641, "p_win": 0.6227, "ev": 0.0219, "risk": 0.25, "locked_at": "2026-12-25T15:45:56.737095+00:00"}
