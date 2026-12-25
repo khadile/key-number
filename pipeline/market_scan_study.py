@@ -9,6 +9,7 @@ Tallies only, never a price (the log is public). Studies, comma-separated:
     shop       the line-shopping rule by league, market, period and hour
     who        which book's price tells more about the result
     coverage   what is in hand and how many games matched a score
+    lock       the rule at the builds' clock times, quarters and halves apart
 
     python -m pipeline.market_scan_study --study coverage,shop,who [--leagues ncaab,nhl]
 """
@@ -16,6 +17,7 @@ import argparse
 import json
 from datetime import datetime, timedelta, timezone
 from statistics import NormalDist
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import polars as pl
@@ -30,6 +32,7 @@ LATE = 0.1            # Pinnacle often pulls a college game a few minutes early:
 SD = {"ncaab": (11.0, 17.0, 10.5), "ncaaf": (15.5, 16.0, 11.0), "nba": (12.5, 19.0, 13.0), "nfl": (12.8, 13.3, 9.5)}
 FRAC = {"p1": .25, "p2": .25, "p3": .25, "p4": .25, "p1+p2": .5, "p3+p4": .5, "p3+p4+overtime": .5}
 SHOP = ("draftkings", "fanduel")
+ET = ZoneInfo("America/New_York")
 MAIN = ("moneyline", "spreads", "totals", "teamtotals-team1", "teamtotals-team2", "1x2")
 
 
@@ -156,8 +159,9 @@ def _moved(lg: str, pin: pl.DataFrame, last: pl.DataFrame) -> pl.DataFrame:
     return pin.with_columns(pin_close=pl.Series(new, dtype=pl.Float64))
 
 
-def snapshot(lg: str) -> pl.DataFrame:
-    """One row per game, hour, market and side: Pinnacle's no-vig chance now and at the close, each shop book's price and even split."""
+def snapshot(lg: str, clock: tuple[float, ...] = ()) -> pl.DataFrame:
+    """One row per game, hour, market and side: Pinnacle's no-vig chance now and at the close, each shop book's price and even split.
+    With `clock` (hours of the day in New York, 10.75 = 10:45am) the moments are those times on game day, labelled 100 + the hour."""
     cat = []
     for m in catalog(LEAGUES[lg][1]):
         if m["marketLength"] != 2 or (not m["playerProp"] and m["marketType"] not in MAIN):
@@ -180,7 +184,13 @@ def snapshot(lg: str) -> pl.DataFrame:
             t=pl.col("ts").str.to_datetime("%Y-%m-%dT%H:%M:%S", time_zone="UTC"))
         if not d.height:
             continue
-        cuts = pl.DataFrame({"h": [*HOURS, LATE, CLOSE]}).with_columns(cut=pl.lit(g["start"]) - pl.duration(minutes=(pl.col("h") * 60).round().cast(pl.Int64)))
+        cuts = pl.DataFrame({"h": [*(() if clock else HOURS), 0.25, LATE, CLOSE]}).unique().with_columns(cut=pl.lit(g["start"]) - pl.duration(minutes=(pl.col("h") * 60).round().cast(pl.Int64)))
+        if clock:
+            day = g["start"].astimezone(ET).replace(hour=0, minute=0, second=0, microsecond=0)
+            at = [(100 + c, (day + timedelta(hours=c)).astimezone(timezone.utc)) for c in clock]
+            at = [z for z in at if z[1] < g["start"] - timedelta(minutes=5)]
+            if at:
+                cuts = pl.concat([cuts, pl.DataFrame({"h": [z[0] for z in at], "cut": [z[1] for z in at]}).with_columns(pl.col("cut").cast(cuts["cut"].dtype))])
         s = (d.join(cuts, how="cross").filter(pl.col("t") <= pl.col("cut")).sort("t")
              .group_by("h", "book", "oid", "player").agg(pl.col("price").last(), pl.col("active").last(), pl.col("t").last(),
                                                          pl.col("mid", "mtype", "period", "line", "name", "idx", "prop").first(), pl.col("cut").first()))
@@ -353,6 +363,59 @@ def cells(lg: str, S: pl.DataFrame) -> None:
                 print(f"  {h:3.0f}h {mt:17s} {pr:14s} {b[:2]} {nm:5s} {line(z)} | at 1h {100 * (k.mean() or 0):+.1f} on {k.len()} | early {r(z.filter(~pl.col('late')))} late {r(z.filter(pl.col('late')))}")
 
 
+def lock(lg: str) -> None:
+    """The line-shopping rule as a board would run it: at the clock time of each build, quarters and halves apart from the full game."""
+    S = snapshot(lg, (10.75, 17.75))
+    B = one_each(bets(S).filter((pl.col("dec") < 6) & ~pl.col("prop")))
+    # the last build before the game: evening if there is one, else morning
+    late = B.filter(pl.col("h") >= 100).group_by("fixture_id").agg(pl.col("h").max().alias("lh"))
+    Lk = B.join(late, on="fixture_id").filter(pl.col("h") == pl.col("lh")).with_columns(h=pl.lit(200.0)).drop("lh")
+    B = pl.concat([B, Lk], how="diagonal_relaxed").with_columns(
+        kind=pl.when(pl.col("period") == "result").then(pl.lit("full game")).when(pl.col("period").str.contains(r"\+")).then(pl.lit("half")).otherwise(pl.lit("quarter")),
+        fam=pl.when(pl.col("mtype").str.starts_with("teamtotals")).then(pl.lit("team total")).otherwise(pl.col("mtype")),
+        mon=pl.col("start").dt.convert_time_zone("America/New_York").dt.strftime("%Y-%m"))
+    mid = S["start"].median()
+    r = lambda q: f"{100 * (q['u'].mean() or 0):+.0f} ({q['u'].drop_nulls().len()})"
+    halves = lambda z: f" | early {r(z.filter(pl.col('start') <= mid))} late {r(z.filter(pl.col('start') > mid))}"
+    print(f"\n===== {lg}: line shopping at the builds' clock times (10:45am, 5:45pm ET, the last build before the game)")
+    for h, nm in ((110.75, "10:45am"), (117.75, "5:45pm"), (200.0, "last build")):
+        P = B.filter((pl.col("h") == h) & (pl.col("ev") > 0))
+        for kind, x in sorted(P.group_by("kind"), key=lambda q: q[0]):
+            for lo, hi in ((0, .01), (.01, .02), (.02, .03), (.03, .05), (.05, .5), (.02, .5)):
+                y = x.filter((pl.col("ev") > lo) & (pl.col("ev") <= hi))
+                if y.height >= 12:
+                    print(f"  {nm:10s} {kind[0]:9s} {100 * lo:.0f}-{100 * hi:.0f}%  {line(y)}{halves(y)}")
+    P = B.filter((pl.col("h") == 200.0) & (pl.col("ev") > 0.02) & (pl.col("kind") != "full game"))
+    print("--- last build, 2%+, quarters and halves: by market, period, side, book, month, Pinnacle's age, price")
+    P = P.with_columns(sd=pl.when(pl.col("mtype").is_in(["spreads", "moneyline"])).then(pl.when(pl.col("idx") == 0).then(pl.lit("home")).otherwise(pl.lit("away"))).otherwise(pl.when(pl.col("idx") == 0).then(pl.lit("over")).otherwise(pl.lit("under"))),
+                       old=pl.when(pl.col("pin_age") < 1).then(pl.lit("Pinnacle moved <1h ago")).when(pl.col("pin_age") < 4).then(pl.lit("Pinnacle 1-4h")).otherwise(pl.lit("Pinnacle 4h+")),
+                       bold=pl.when(pl.col("own_age") < 1).then(pl.lit("book moved <1h ago")).when(pl.col("own_age") < 4).then(pl.lit("book 1-4h")).otherwise(pl.lit("book 4h+")),
+                       odds=pl.when(pl.col("dec") < 1.8).then(pl.lit("under 1.80")).when(pl.col("dec") <= 2.1).then(pl.lit("1.80-2.10")).otherwise(pl.lit("over 2.10")))
+    for ks in (["fam"], ["period"], ["fam", "period"], ["fam", "period", "sd"], ["book"], ["mon"], ["old"], ["bold"], ["odds"]):
+        for k, y in sorted(P.group_by(ks), key=lambda q: q[0]):
+            if y.height >= 10:
+                print(f"  {' '.join(k):38s} {line(y)}{halves(y)}")
+    for n in (1, 2, 3):      # the best few a game, as a board would keep them
+        y = P.sort("ev", descending=True).group_by("fixture_id", maintain_order=True).head(n)
+        print(f"  best {n} a game{'':27s} {line(y)}{halves(y)}")
+    # luck of the side, or the price? the same markets and sides at the same book when it did NOT beat Pinnacle
+    A = bets(S).filter((pl.col("h") >= 100) & ~pl.col("prop") & (pl.col("period") != "result") & (pl.col("ev") <= 0) & pl.col("dec").is_between(1.8, 2.1))
+    A = A.with_columns(d=(pl.col("pin") - .5).abs()).sort("d").unique(["fixture_id", "h", "mtype", "period", "book", "idx"], keep="first")
+    print("--- the same sides when the book did not beat Pinnacle (price 1.80-2.10, main line)")
+    for k, y in sorted(A.filter(pl.col("mtype") == "totals").group_by("period", "book", "idx"), key=lambda q: q[0]):
+        print(f"  totals {k[0]:8s} {k[1][:2]} {('over', 'under')[k[2]]:5s}  {line(y)}{halves(y)}")
+    # who is right when they disagree: the result on Pinnacle's chance and each book's, quarters and halves pooled
+    T = S.filter((pl.col("h") >= 100) & (pl.col("idx") == 0) & ~pl.col("prop") & (pl.col("period") != "result") & pl.col("won").is_not_null())
+    for b in SHOP:
+        for mt in (None, "totals", "spreads", "moneyline", "teamtotals-team1", "teamtotals-team2"):
+            x = T.filter(pl.col(f"{b}_p").is_not_null() & (pl.lit(mt is None) | (pl.col("mtype") == (mt or ""))))
+            x = x.with_columns(d=(pl.col("pin") - .5).abs()).sort("d", "h", descending=[False, True]).unique(["fixture_id", "mtype", "period"], keep="first")
+            if x.height >= 150:
+                y, g = x["won"].to_numpy(), x["fixture_id"].to_numpy()
+                w, se = _fit(np.c_[np.ones(len(y)), _logit(x["pin"].to_numpy()), _logit(x[f"{b}_p"].to_numpy()) - _logit(x["pin"].to_numpy())], y, g)
+                print(f"  who is right, {mt or 'all'} {b[:2]}: n {len(y)}  intercept {w[0]:+.3f} ±{se[0]:.3f}  weight on the book's disagreement {w[2]:+.2f} ±{se[2]:.2f}")
+
+
 def props(lg: str, S: pl.DataFrame) -> None:
     """Player props, graded: each side at the better US price; and each book's word on the same line."""
     P = S.filter(pl.col("prop"))
@@ -417,6 +480,10 @@ def main() -> None:
     for lg in a.leagues.split(","):
         if not (ROOT / lg).exists() or not list((ROOT / lg).glob("*.parquet")):
             print(lg, "nothing in hand")
+            continue
+        if "lock" in todo:
+            lock(lg)
+        if todo == ["lock"]:
             continue
         S = snapshot(lg)
         if not S.height:
