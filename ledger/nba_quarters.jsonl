@@ -11,3 +11,9 @@
 {"kind": "none", "id": "401910192:quarters", "game_id": 401910192, "day": "2026-12-26", "home": "CHI", "away": "DET", "lines": 130, "at": "2026-12-26T22:45:45.890149+00:00"}
 {"kind": "none", "id": "401910193:quarters", "game_id": 401910193, "day": "2026-12-26", "home": "DAL", "away": "PHX", "lines": 128, "at": "2026-12-26T22:45:45.890149+00:00"}
 {"kind": "none", "id": "401910194:quarters", "game_id": 401910194, "day": "2026-12-26", "home": "LAC", "away": "MEM", "lines": 128, "at": "2026-12-26T22:45:45.890149+00:00"}
+{"kind": "none", "id": "401910195:quarters", "game_id": 401910195, "day": "2026-12-27", "home": "HOU", "away": "OKC", "lines": 138, "at": "2026-12-27T15:46:02.621487+00:00"}
+{"kind": "none", "id": "401910196:quarters", "game_id": 401910196, "day": "2026-12-27", "home": "CLE", "away": "WSH", "lines": 126, "at": "2026-12-27T15:46:02.621487+00:00"}
+{"kind": "none", "id": "401910197:quarters", "game_id": 401910197, "day": "2026-12-27", "home": "MIA", "away": "CHA", "lines": 136, "at": "2026-12-27T15:46:02.621487+00:00"}
+{"kind": "none", "id": "401910198:quarters", "game_id": 401910198, "day": "2026-12-27", "home": "NY", "away": "BKN", "lines": 134, "at": "2026-12-27T15:46:02.621487+00:00"}
+{"kind": "quarter", "id": "401910199:quarters", "game_id": 401910199, "day": "2026-12-27", "home": "ORL", "away": "MIL", "lines": 128, "period": "q1", "market": "team_away", "line": 25.5, "side": "over", "book": "fanduel", "main": true, "pin_seen": "2026-12-27T15:50:28.939347Z", "label": "MIL 1st quarter over 25.5", "dec": 1.9804, "p_win": 0.5171, "ev": 0.0241, "risk": 0.25, "locked_at": "2026-12-27T15:46:02.621487+00:00"}
+{"kind": "none", "id": "401910200:quarters", "game_id": 401910200, "day": "2026-12-27", "home": "SAC", "away": "UTAH", "lines": 132, "at": "2026-12-27T15:46:02.621487+00:00"}
