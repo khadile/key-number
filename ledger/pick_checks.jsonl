@@ -288,3 +288,13 @@
 {"kind": "game", "id": "2026_16_WAS_MIN:ml", "game_id": "2026_16_WAS_MIN", "verdict": "good", "failed": [], "at": "2026-12-25T01:11:13.951746+00:00"}
 {"kind": "game", "id": "2026_16_CAR_PIT:spread", "game_id": "2026_16_CAR_PIT", "verdict": "good", "failed": [], "at": "2026-12-25T01:11:13.951746+00:00"}
 {"kind": "game", "id": "2026_16_CAR_PIT:ml", "game_id": "2026_16_CAR_PIT", "verdict": "good", "failed": [], "at": "2026-12-25T01:11:13.951746+00:00"}
+{"kind": "game", "id": "2026_16_ARI_NO:spread", "game_id": "2026_16_ARI_NO", "verdict": "ev", "failed": ["market"], "at": "2026-12-27T00:07:35.057085+00:00"}
+{"kind": "game", "id": "2026_16_NE_NYJ:ml", "game_id": "2026_16_NE_NYJ", "verdict": "ev", "failed": ["who"], "at": "2026-12-27T00:07:35.057085+00:00"}
+{"kind": "game", "id": "2026_16_TEN_LV:spread", "game_id": "2026_16_TEN_LV", "verdict": "ev", "failed": ["market"], "at": "2026-12-27T00:07:35.057085+00:00"}
+{"kind": "prop", "id": "2026_16_CLE_BAL:00-0040668:pass_yds", "game_id": "2026_16_CLE_BAL", "verdict": "good", "failed": [], "at": "2026-12-27T00:07:35.057085+00:00"}
+{"kind": "prop", "id": "2026_16_NE_NYJ:00-0038120:rec_yds", "game_id": "2026_16_NE_NYJ", "verdict": "good", "failed": [], "at": "2026-12-27T00:07:35.057085+00:00"}
+{"kind": "prop", "id": "2026_16_TB_ATL:00-0041048:rec_yds", "game_id": "2026_16_TB_ATL", "verdict": "good", "failed": [], "at": "2026-12-27T00:07:35.057085+00:00"}
+{"kind": "prop", "id": "2026_16_TEN_LV:00-0040122:rush_yds", "game_id": "2026_16_TEN_LV", "verdict": "good", "failed": [], "at": "2026-12-27T00:07:35.057085+00:00"}
+{"kind": "prop", "id": "2026_16_TEN_LV:00-0035261:rec_yds", "game_id": "2026_16_TEN_LV", "verdict": "good", "failed": [], "at": "2026-12-27T00:07:35.057085+00:00"}
+{"kind": "prop", "id": "2026_16_WAS_MIN:00-0038994:rec_yds", "game_id": "2026_16_WAS_MIN", "verdict": "good", "failed": [], "at": "2026-12-27T00:07:35.057085+00:00"}
+{"kind": "prop", "id": "2026_16_WAS_MIN:00-0031588:receptions", "game_id": "2026_16_WAS_MIN", "verdict": "good", "failed": [], "at": "2026-12-27T00:07:35.057085+00:00"}
