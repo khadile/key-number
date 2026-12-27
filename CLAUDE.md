@@ -1468,6 +1468,13 @@ ledger/nba_quarters.jsonl + _results; the NBA lines pages).
   A real edge that has closed: not bet.
 - `gh workflow run research.yml -f job=nba-dry-run`: the whole NBA build on live prices, today's games locking, nothing written.
 
+**NFL builds killed by memory (fixed 2026-12-26).** `props/lines.load` read every price change of the season at once: over
+13 GB by week 16 on a 16 GB runner, so builds died with "runner has received a shutdown signal" or "lost communication"
+(12-21 and 12-24, passed on a retry; all three on 12-26). `props/lines.lines_at` reads one game at a time and keeps only the
+main lines asked for (identical lines, checked with `python -m props.lines`; the build peaks at 2.5 GB). Never call
+`load()` on a whole season in a build. `python -m pipeline.memwatch <GB> <module> ...` logs memory and prints the stack at a
+limit; research.yml's nfl-dry-run uses it (study `plain`: the build as scheduled).
+
 **Read at the next checkup:** NFL props at 4%+ against 2-4% (0u) from the 12-26 lock; the quarterback-runs probe's results
 and learned shift; the quarters probe at the close first, then results; college's big win through January; in September,
 FanDuel's NFL first-half unders.
