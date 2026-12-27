@@ -133,6 +133,9 @@ jobs:
           if [ "$STUDY" = "offline" ]; then   # what is on disk, no OddsPapi or PropLine calls (safe beside a fetch)
             python -c "from pipeline import clean, prop_players; clean.main(); from props import data; data.build(); prop_players.main()"
             python -m pipeline.memwatch 13 board.build --dry-run --offline
+          elif [ "$STUDY" = "lines" ]; then     # the game-by-game reader of the prop archive against the whole-season one
+            python -c "from pipeline import clean, prop_players; clean.main(); from props import data; data.build(); prop_players.main()"
+            python -m pipeline.memwatch 13 props.lines
           else
             python -m pipeline.memwatch 13 board.build --dry-run $([ "$STUDY" = "plain" ] || echo --relock-study)
           fi

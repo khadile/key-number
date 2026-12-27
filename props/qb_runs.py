@@ -26,7 +26,7 @@ import polars as pl
 
 from config import RAW, ROOT
 from props import ledger
-from props.lines import load, main_lines
+from props.lines import lines_at
 from props.pricing import lock_time
 
 LEDGER = ROOT / "ledger" / "nfl_qb_runs.jsonl"
@@ -57,10 +57,10 @@ def shift(rows: list[dict], week: int) -> tuple[float, float]:
     return float(b), float(1 / np.sqrt(h))
 
 
-def _lines(P: pl.DataFrame, cut) -> dict[tuple[str, str], dict[str, dict[str, dict]]]:
+def _lines(L: pl.DataFrame) -> dict[tuple[str, str], dict[str, dict[str, dict]]]:
     """(game, quarterback) -> market -> book -> main line."""
     out: dict = {}
-    for r in main_lines(P, cut).iter_rows(named=True) if P.height else ():
+    for r in L.iter_rows(named=True):
         out.setdefault((r["game_id"], r["gsis_id"]), {}).setdefault(r["market"], {})[r["book"]] = r
     return out
 
@@ -106,12 +106,10 @@ def run(season: int, week: int, games: pl.DataFrame, upcoming_qbs: list[dict], n
               for r in st.filter(pl.col("position") == "QB").iter_rows(named=True)}
     # a game's starter, near enough: the team's quarterback with the most pass attempts among those a book priced
     ids = sorted({k[1] for k in played} | {q["gsis_id"] for q in upcoming_qbs})
-    P = load(list(kick), markets=MARKETS, gsis=ids)
-    if P.height == 0:
+    L = lines_at(list(kick), {"lock": lock_time, "now": lambda k: now}, markets=MARKETS, gsis=ids)
+    if L["now"].height == 0:
         return {}
-    locks = pl.DataFrame({"game_id": list(kick), "lock": [lock_time(k) for k in kick.values()]}).with_columns(pl.col("lock").dt.cast_time_unit("us").dt.convert_time_zone("UTC"))
-    P = P.join(locks, on="game_id")
-    at_lock, at_now = _lines(P, pl.col("lock")), _lines(P, pl.lit(now))
+    at_lock, at_now = _lines(L["lock"]), _lines(L["now"])
     hist: dict[str, list[dict]] = {m: [] for m in LABEL}
     for (g, pid), by in at_lock.items():
         a = played.get((g, pid))

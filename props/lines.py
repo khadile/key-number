@@ -65,6 +65,34 @@ def main_lines(P: pl.DataFrame, cut: pl.Expr) -> pl.DataFrame:
             .select(KEYS + [pl.col("handicap").alias("line"), "over", "under", "p_over", "seen"]))
 
 
+def lines_at(game_ids: list[str], cuts: dict, markets: dict[str, str] = MARKET_OF, gsis: list[str] | None = None) -> dict[str, pl.DataFrame]:
+    """Main lines of many games at several moments: `cuts` maps a name to a function of the game's kickoff that gives the
+    moment. The same lines as load() + main_lines(), one game in memory at a time: a season's price points do not fit
+    (over 13 GB by week 16 of 2026, which killed the build's runner 2026-12-21 to 26)."""
+    empty = pl.DataFrame(schema={**{k: pl.String for k in KEYS}, "line": pl.Float64, "over": pl.Float64, "under": pl.Float64,
+                                 "p_over": pl.Float64, "seen": pl.Datetime("us", "UTC")})
+    idx = fixture_index().with_columns(kickoff=pl.col("start").str.to_datetime(time_zone="UTC")).filter(pl.col("game_id").is_in(game_ids))
+    players = pl.read_parquet(CLEAN / "prop_players.parquet").select(pl.col("op_id").alias("player"), "gsis_id")
+    if gsis is not None:
+        players = players.filter(pl.col("gsis_id").is_in(gsis))
+    ids = players["player"].to_list()
+    out: dict[str, list] = {k: [] for k in cuts}
+    for (g,), fx in idx.group_by(["game_id"], maintain_order=True):
+        files = [PROPS / f"{fid}.parquet" for fid in fx["fixture_id"] if (PROPS / f"{fid}.parquet").exists()]
+        if not files:
+            continue
+        kick = fx["kickoff"][0]
+        P = (pl.scan_parquet(files).filter(pl.col("market").is_in(list(markets)) & pl.col("player").is_in(ids) & (pl.col("ts") < kick))
+             .select("book", "market", "handicap", "outcome", "player", "ts", "price", "active").collect()
+             .with_columns(market=pl.col("market").replace_strict(markets, return_dtype=pl.String), game_id=pl.lit(g))
+             .join(players, on="player", how="inner").drop("player"))
+        if P.height:
+            for k, at in cuts.items():
+                out[k].append(main_lines(P, pl.lit(at(kick))).with_columns(pl.col("seen").dt.cast_time_unit("us")))
+    gap = (1 / pl.col("over") - 1 / pl.col("under")).abs()       # main_lines' own order: consumers take the first book seen
+    return {k: pl.concat(v).sort([gap, "line", *KEYS]) if v else empty for k, v in out.items()}
+
+
 def first_seen(P: pl.DataFrame) -> pl.DataFrame:
     return P.group_by(KEYS).agg(first=pl.col("ts").min())
 
@@ -83,3 +111,17 @@ def at_offsets(P: pl.DataFrame, offsets: dict[str, timedelta]) -> pl.DataFrame:
 
 def files_available() -> int:
     return len(glob.glob(str(PROPS / "*.parquet")))
+
+
+if __name__ == "__main__":     # lines_at against load() + main_lines() on a spread of games
+    from props.pricing import lock_time
+    ids = [g for g, f in fixture_index().select("game_id", "fixture_id").iter_rows() if g and (PROPS / f"{f}.parquet").exists()][::8]
+    old = load(ids)
+    kicks = old.select("game_id", "kickoff").unique()
+    old = old.join(kicks.with_columns(lock=pl.col("kickoff").map_elements(lock_time, return_dtype=pl.Datetime("us", "UTC"))).drop("kickoff"), on="game_id")
+    new = lines_at(ids, {"close": lambda k: k - timedelta(minutes=5), "lock": lock_time})
+    for name, cut in (("close", pl.col("kickoff") - timedelta(minutes=5)), ("lock", pl.col("lock"))):
+        a = main_lines(old, cut).with_columns(pl.col("seen").dt.cast_time_unit("us")).sort(KEYS)
+        b = new[name].select(a.columns).sort(KEYS)
+        print(f"{name}: {len(ids)} games, {a.height} main lines the old way, {b.height} the new, identical {a.equals(b)}")
+        assert a.height and a.equals(b)

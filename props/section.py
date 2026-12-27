@@ -31,7 +31,7 @@ from props import shade as SH
 from props.backtest import ROLE_MARKETS, assign_roles, baselines, load
 from props.checks import Teams, prop_checks, prop_doubts
 from props.data import PLAYER_GAMES
-from props.lines import load as load_lines, main_lines
+from props.lines import lines_at
 from props.model import STAT_COL, Simulator, TeamModel, defense_frame, player_frame, project, team_frame
 from props.pricing import ET, MARKET_LABEL, PropPricer, lock_time, shift_to, side_probs
 
@@ -432,18 +432,8 @@ def build_section(season: int, week: int, games: pl.DataFrame, now: datetime, ma
     graded_ids = finished_ids & have_stats
 
     # --- archive lines for this season: close (kickoff - 5 min) and each game's lock time
-    P = load_lines(list(kick))
-    if P.height:
-        locks = pl.DataFrame({"game_id": list(kick), "lock": [lock_time(k) for k in kick.values()]}).with_columns(
-            pl.col("lock").dt.cast_time_unit("us").dt.convert_time_zone("UTC"))
-        P = P.join(locks, on="game_id")
-        close_L = main_lines(P, pl.col("kickoff") - timedelta(minutes=5))
-        lock_L = main_lines(P, pl.col("lock"))
-        now_L = main_lines(P, pl.lit(now))
-    else:
-        close_L = lock_L = now_L = pl.DataFrame(schema={"game_id": pl.String, "book": pl.String, "market": pl.String,
-                                                        "gsis_id": pl.String, "line": pl.Float64, "over": pl.Float64,
-                                                        "under": pl.Float64, "p_over": pl.Float64})
+    at = lines_at(list(kick), {"close": lambda k: k - timedelta(minutes=5), "lock": lock_time, "now": lambda k: now})
+    close_L, lock_L, now_L = at["close"], at["lock"], at["now"]
     close_b, lock_b, now_b = _books(close_L), _books(lock_L), _books(now_L)
     closes = {(r["game_id"], r["gsis_id"], r["market"], r["book"]): r["line"] for r in close_L.iter_rows(named=True)}
     close_ref = {}
