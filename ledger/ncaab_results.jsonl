@@ -1202,3 +1202,4 @@
 {"id":"401911400:big_win","result":"L","units":-1.0,"margin":13.0,"close_spread":-29.5,"graded_at":"2026-12-29T03:36:18.870710+00:00","clv":-1.0,"ev_close":-0.0987,"close_result":"L"}
 {"id":"401921041:fade_cover","result":"L","units":-1.0,"margin":-45.0,"close_spread":33.5,"graded_at":"2026-12-29T03:36:18.870715+00:00","clv":0.0,"ev_close":-0.037,"close_result":"L"}
 {"id":"401921041:big_win","result":"W","units":0.8929,"margin":45.0,"close_spread":-33.5,"graded_at":"2026-12-29T03:36:18.870720+00:00","clv":0.0,"ev_close":-0.0536,"close_result":"W"}
+{"id":"401909749:big_win","result":"L","units":-1.0,"margin":30.0,"close_spread":-37.5,"graded_at":"2026-12-29T15:45:56.981449+00:00","clv":1.0,"ev_close":0.0237,"close_result":"L"}
