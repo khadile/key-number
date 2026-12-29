@@ -960,3 +960,11 @@
 {"id": "401910206:spread", "result": "W", "units": 0.9174, "clv": -1.0, "ev_close": -0.0842, "p_close": 0.4776, "close_margin": 1.74, "close_total": 223.5, "graded_at": "2026-12-28T15:55:46.311560+00:00"}
 {"id": "401910206:total", "result": "L", "units": -1.0, "clv": 3.0, "ev_close": 0.0603, "p_close": 0.5671, "close_margin": 1.74, "close_total": 223.5, "graded_at": "2026-12-28T15:55:46.311560+00:00"}
 {"id": "2026-12-27:lottery", "result": "L", "units": -0.5, "graded_at": "2026-12-28T15:55:46.311560+00:00"}
+{"id": "401910207:spread", "result": "L", "units": -1.0, "clv": -0.5, "ev_close": -0.064, "p_close": 0.4903, "close_margin": 4.8, "close_total": 223.18, "graded_at": "2026-12-29T15:50:01.944051+00:00"}
+{"id": "401910207:total", "result": "W", "units": 0.9174, "clv": 0.5, "ev_close": -0.0268, "p_close": 0.5075, "close_margin": 4.8, "close_total": 223.18, "graded_at": "2026-12-29T15:50:01.944051+00:00"}
+{"id": "401910208:spread", "result": "L", "units": -1.0, "clv": 0.5, "ev_close": -0.0226, "p_close": 0.5164, "close_margin": 10.0, "close_total": 223.18, "graded_at": "2026-12-29T15:50:01.944051+00:00"}
+{"id": "401910208:total", "result": "W", "units": 0.9091, "clv": 1.5, "ev_close": 0.0258, "p_close": 0.5373, "close_margin": 10.0, "close_total": 223.18, "graded_at": "2026-12-29T15:50:01.944051+00:00"}
+{"id": "401910209:spread", "result": "W", "units": 0.9091, "clv": 1.0, "ev_close": 0.0044, "p_close": 0.5261, "close_margin": 8.76, "close_total": 220.31, "graded_at": "2026-12-29T15:50:01.944051+00:00"}
+{"id": "401910209:total", "result": "L", "units": -1.0, "clv": 1.0, "ev_close": -0.0048, "p_close": 0.519, "close_margin": 8.76, "close_total": 220.31, "graded_at": "2026-12-29T15:50:01.944051+00:00"}
+{"id": "401910210:spread", "result": "W", "units": 0.8929, "clv": -1.0, "ev_close": -0.1339, "p_close": 0.4575, "close_margin": 6.72, "close_total": 229.5, "graded_at": "2026-12-29T15:50:01.944051+00:00"}
+{"id": "401910210:total", "result": "W", "units": 0.9091, "clv": 2.0, "ev_close": 0.0403, "p_close": 0.5449, "close_margin": 6.72, "close_total": 229.5, "graded_at": "2026-12-29T15:50:01.944051+00:00"}
