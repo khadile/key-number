@@ -212,3 +212,4 @@
 {"id": "2026_16_WAS_MIN:00-0038994:rec_yds", "result": "W", "units": 0.885, "actual": 24.0, "clv": 1.0, "graded_at": "2026-12-28T15:18:07.933568+00:00"}
 {"id": "2026_16_WAS_MIN:00-0031588:receptions", "result": "W", "units": 0.7142999999999999, "actual": 1.0, "clv": 0.0, "graded_at": "2026-12-28T15:18:07.933568+00:00"}
 {"id": "2026_16:props:golden", "result": "L", "units": -0.5, "actual": null, "clv": null, "graded_at": "2026-12-28T15:18:07.933568+00:00"}
+{"id": "2026_16_NYG_DET:00-0039065:rec_yds", "result": "W", "units": 0.885, "actual": 25.0, "clv": 5.0, "graded_at": "2026-12-29T15:16:56.932616+00:00"}

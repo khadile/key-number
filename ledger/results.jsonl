@@ -440,3 +440,5 @@
 {"id": "2026_16_CAR_PIT:ml", "result": "W", "units": 0.6667000000000001, "clv": null, "graded_at": "2026-12-28T15:17:38.432613+00:00"}
 {"id": "2026_16:golden", "result": "L", "units": -0.5, "clv": null, "graded_at": "2026-12-28T15:17:38.432613+00:00"}
 {"id": "2026_16:lottery", "result": "L", "units": -0.5, "clv": null, "graded_at": "2026-12-28T15:17:38.432613+00:00"}
+{"id": "2026_16_NYG_DET:spread", "result": "W", "units": 0.8695999999999999, "clv": 1.5, "graded_at": "2026-12-29T15:16:34.264512+00:00"}
+{"id": "2026_16_NYG_DET:total", "result": "L", "units": -1.0, "clv": 1.0, "graded_at": "2026-12-29T15:16:34.264512+00:00"}
