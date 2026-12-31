@@ -999,3 +999,11 @@
 {"id": "401910224:total", "result": "L", "units": -1.0, "clv": -2.0, "ev_close": -0.1068, "p_close": 0.4575, "close_margin": -6.13, "close_total": 224.5, "graded_at": "2026-12-31T15:52:09.377166+00:00"}
 {"id": "401910225:spread", "result": "W", "units": 0.9091, "clv": 2.5, "ev_close": 0.1057, "p_close": 0.5791, "close_margin": -5.13, "close_total": 222.18, "graded_at": "2026-12-31T15:52:09.377166+00:00"}
 {"id": "401910225:total", "result": "W", "units": 0.9259, "clv": -1.0, "ev_close": -0.0646, "p_close": 0.4857, "close_margin": -5.13, "close_total": 222.18, "graded_at": "2026-12-31T15:52:09.377166+00:00"}
+{"id": "401910226:spread", "result": "W", "units": 0.8474999999999999, "clv": 0.5, "ev_close": -0.0478, "p_close": 0.5154, "close_margin": -8.94, "close_total": 205.6, "graded_at": "2026-12-31T22:46:56.419771+00:00"}
+{"id": "401910226:total", "result": "L", "units": -1.0, "clv": 1.0, "ev_close": -0.0256, "p_close": 0.5212, "close_margin": -8.94, "close_total": 205.6, "graded_at": "2026-12-31T22:46:56.419771+00:00"}
+{"id": "401910227:spread", "result": "W", "units": 0.9091, "clv": 0.0, "ev_close": -0.041, "p_close": 0.5023, "close_margin": 10.57, "close_total": 228.91, "graded_at": "2026-12-31T22:46:56.419771+00:00"}
+{"id": "401910227:total", "result": "L", "units": -1.0, "clv": 1.0, "ev_close": -0.0403, "p_close": 0.5133, "close_margin": 10.57, "close_total": 228.91, "graded_at": "2026-12-31T22:46:56.419771+00:00"}
+{"id": "401910228:spread", "result": "L", "units": -1.0, "clv": 0.0, "ev_close": -0.0542, "p_close": 0.4954, "close_margin": 11.64, "close_total": 229.5, "graded_at": "2026-12-31T22:46:56.419771+00:00"}
+{"id": "401910228:total", "result": "L", "units": -1.0, "clv": 0.0, "ev_close": -0.0614, "p_close": 0.5, "close_margin": 11.64, "close_total": 229.5, "graded_at": "2026-12-31T22:46:56.419771+00:00"}
+{"id": "401910229:spread", "result": "W", "units": 0.885, "clv": 0.5, "ev_close": -0.0444, "p_close": 0.5069, "close_margin": 2.27, "close_total": 217.31, "graded_at": "2026-12-31T22:46:56.419771+00:00"}
+{"id": "401910229:total", "result": "W", "units": 0.9523999999999999, "clv": -1.0, "ev_close": -0.033, "p_close": 0.4953, "close_margin": 2.27, "close_total": 217.31, "graded_at": "2026-12-31T22:46:56.419771+00:00"}
