@@ -309,3 +309,6 @@
 {"kind": "game", "id": "2026_17_LV_ARI:spread", "game_id": "2026_17_LV_ARI", "verdict": "good", "failed": [], "at": "2026-12-29T15:16:05.020733+00:00"}
 {"kind": "game", "id": "2026_17_LV_ARI:ml", "game_id": "2026_17_LV_ARI", "verdict": "good", "failed": [], "at": "2026-12-29T15:16:05.020733+00:00"}
 {"kind": "game", "id": "2026_17_DET_CHI:ml", "game_id": "2026_17_DET_CHI", "verdict": "good", "failed": [], "at": "2026-12-29T15:16:05.020733+00:00"}
+{"kind": "game", "id": "2026_17_IND_CLE:spread", "game_id": "2026_17_IND_CLE", "verdict": "ev", "failed": ["market"], "at": "2026-12-31T15:15:42.087701+00:00"}
+{"kind": "game", "id": "2026_17_IND_CLE:ml", "game_id": "2026_17_IND_CLE", "verdict": "ev", "failed": ["market"], "at": "2026-12-31T15:15:42.087701+00:00"}
+{"kind": "game", "id": "2026_17_KC_LAC:ml", "game_id": "2026_17_KC_LAC", "verdict": "ev", "failed": ["market"], "at": "2026-12-31T15:15:42.087701+00:00"}
