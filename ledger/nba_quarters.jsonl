@@ -52,3 +52,8 @@
 {"kind": "none", "id": "401910233:quarters", "game_id": 401910233, "day": "2026-12-31", "home": "OKC", "away": "MIA", "lines": 130, "at": "2026-12-31T22:45:35.925249+00:00"}
 {"kind": "none", "id": "401910234:quarters", "game_id": 401910234, "day": "2026-12-31", "home": "PHX", "away": "NY", "lines": 130, "at": "2026-12-31T22:45:35.925249+00:00"}
 {"kind": "none", "id": "401910235:quarters", "game_id": 401910235, "day": "2027-01-01", "home": "WSH", "away": "SA", "lines": 130, "at": "2027-01-01T15:45:36.809996+00:00"}
+{"kind": "none", "id": "401910236:quarters", "game_id": 401910236, "day": "2027-01-01", "home": "DET", "away": "ORL", "lines": 134, "at": "2027-01-01T22:45:34.841431+00:00"}
+{"kind": "none", "id": "401910237:quarters", "game_id": 401910237, "day": "2027-01-01", "home": "TOR", "away": "LAC", "lines": 126, "at": "2027-01-01T22:45:34.841431+00:00"}
+{"kind": "quarter", "id": "401910238:quarters", "game_id": 401910238, "day": "2027-01-01", "home": "MIL", "away": "PHI", "lines": 138, "period": "q1", "market": "spreads", "line": 3.5, "side": "home", "book": "fanduel", "main": false, "pin_seen": "2027-01-01T22:44:08.014798Z", "label": "MIL +3.5 1st quarter", "dec": 2.04, "p_win": 0.5023, "ev": 0.0247, "risk": 0.25, "locked_at": "2027-01-01T22:45:34.841431+00:00"}
+{"kind": "none", "id": "401910239:quarters", "game_id": 401910239, "day": "2027-01-01", "home": "HOU", "away": "DAL", "lines": 134, "at": "2027-01-01T22:45:34.841431+00:00"}
+{"kind": "none", "id": "401910240:quarters", "game_id": 401910240, "day": "2027-01-01", "home": "UTAH", "away": "BOS", "lines": 142, "at": "2027-01-01T22:45:34.841431+00:00"}
